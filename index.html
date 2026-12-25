@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Rachas, apostas e carros clássicos no espírito dos jogos de MS-DOS.">
+  <title>Street Racing</title>
+  <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="menu">
+  <main id="stage">
+    <canvas id="screen" width="320" height="200" tabindex="0"
+      aria-label="Street Racing: jogo em canvas. Use as setas, Enter e Esc; na corrida, seta para cima acelera e espaço solta a embreagem e troca de marcha."></canvas>
+  </main>
+
+  <!-- Controles de toque: só aparecem em telas sensíveis ao toque -->
+  <div id="pad-left" class="pad">
+    <div class="group menu cross">
+      <button data-key="up" data-label="^" aria-label="Cima"></button>
+      <button data-key="left" data-label="&lt;" aria-label="Esquerda"></button>
+      <button data-key="right" data-label="&gt;" aria-label="Direita"></button>
+      <button data-key="down" data-label="v" aria-label="Baixo"></button>
+    </div>
+    <div class="group race">
+      <button data-key="back" class="small" data-label="SAIR" aria-label="Desistir da corrida"></button>
+      <button data-key="clutch" class="big blue" data-label="MARCHA" aria-label="Embreagem e troca de marcha"></button>
+    </div>
+  </div>
+  <div id="pad-right" class="pad">
+    <div class="group menu">
+      <button data-key="back" class="small" data-label="VOLTAR" aria-label="Voltar"></button>
+      <button data-key="ok" class="big red" data-label="OK" aria-label="Confirmar"></button>
+    </div>
+    <div class="group race">
+      <button data-key="gas" class="big red" data-label="ACELERA" aria-label="Acelerar"></button>
+    </div>
+  </div>
+
+  <noscript>Este jogo precisa de JavaScript ativado.</noscript>
+
+  <!-- Scripts clássicos, na ordem de dependência: assim o jogo abre até com
+       duplo clique no arquivo, o que módulos ES não permitem em file:// -->
+  <script src="js/version.js"></script>
+  <script src="js/data/font.js"></script>
+  <script src="js/data/cars.js"></script>
+  <script src="js/data/opponents.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/art/cars.js"></script>
+  <script src="js/art/portraits.js"></script>
+  <script src="js/art/scenes.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/racing.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/opponents.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/screens/title.js"></script>
+  <script src="js/screens/garage.js"></script>
+  <script src="js/screens/map.js"></script>
+  <script src="js/screens/drivein.js"></script>
+  <script src="js/screens/talk.js"></script>
+  <script src="js/screens/race.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
