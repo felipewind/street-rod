@@ -163,9 +163,18 @@
         }
       }
     }
+    /* véu quadriculado: um padrão 2x2 repetido, para custar uma só operação */
     shade(x, y, w, h, c) {
-      this.ctx.fillStyle = PAL[c || 'black'];
-      for (let j = 0; j < h; j++) for (let i = (x + y + j) & 1; i < w; i += 2) this.ctx.fillRect(x + i, y + j, 1, 1);
+      c = c || 'black';
+      if (!this.veils) this.veils = {};
+      if (!this.veils[c]) {
+        const t = makeCanvas(2, 2), tc = t.getContext('2d');
+        tc.fillStyle = PAL[c];
+        tc.fillRect(0, 0, 1, 1); tc.fillRect(1, 1, 1, 1);
+        this.veils[c] = this.ctx.createPattern(t, 'repeat');
+      }
+      this.ctx.fillStyle = this.veils[c];
+      this.ctx.fillRect(x, y, w, h);
     }
     text(str, x, y, color, opt) {
       str = String(str); opt = opt || {};

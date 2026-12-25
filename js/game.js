@@ -27,12 +27,12 @@
   }
 
   function frame(now) {
+    requestAnimationFrame(frame);          // primeiro: um erro isolado não congela o jogo
     const dt = Math.min(.05, (now - last) / 1000 || 0);
     last = now;
     if (trans < 1) trans = Math.min(1, trans + dt * 3.5);
     if (current.update) current.update(dt, modals.length > 0);
     draw();
-    requestAnimationFrame(frame);
   }
 
   function press(k) {
