@@ -52,6 +52,7 @@
   }
 
   SR.game.screens.talk = {
+    bar: true,
     get menu() { return menu; },
     enter(p) {
       opp = O.get(p.opp);

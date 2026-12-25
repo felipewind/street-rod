@@ -76,6 +76,7 @@
   const close = () => { sheet = null; SR.audio.play('back'); };
 
   SR.game.screens.garage = {
+    bar: true,
     get menu() { return sheet ? null : menu; },
     enter(p) {
       const d = SR.state.data;
@@ -84,7 +85,7 @@
       if (p.newDay) SR.state.nextDay(); else SR.state.save();
       build();
       // partidas antigas não tinham nome
-      if (!d.name) SR.ui.nameDialog(name => { d.name = name; SR.state.save(); });
+      if (!d.name) SR.ui.nameDialog(name => { d.name = name; SR.state.save(); }, () => { d.name = 'Piloto'; SR.state.save(); });
       if (p.intro) SR.ui.message(`Verão, cidade de Vale Cromado. Seu Tio Nilo deixou para você um Paxley 1949 cansado e ${fmt(d.money)}. Toda noite, no drive-in Big Lu, alguém aposta que é mais rápido. Prove o contrário.`, null, 'STREET RACING');
       else if (d.pending) {
         const o = SR.opponents.get(d.pending.opp), pink = d.pending.pink;
@@ -93,7 +94,10 @@
         SR.ui.message(`Você abandonou o racha contra ${o.name}. ` + (pink ? 'O carro ficou com o adversário.' : `Lá se foram ${fmt(r.cash)}.`), null, 'DERROTA POR ABANDONO');
       }
     },
-    key(k) { if (sheet) close(); else menu.key(k); },
+    key(k) {
+      if (sheet) close();
+      else if (k === 'back') { SR.audio.play('back'); SR.state.save(); SR.game.go('title'); } else menu.key(k);
+    },
     tap() { if (sheet) close(); },
     draw(g) {
       g.image(SR.scenes.get('garage'), 0, 0);

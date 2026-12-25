@@ -26,6 +26,7 @@
   const leave = () => { SR.audio.play('leave'); SR.game.go('map'); };
 
   SR.game.screens.drivein = {
+    bar: true,
     get menu() { return menu; },
     enter(p) {
       SR.audio.music.play();

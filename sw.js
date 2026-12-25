@@ -18,6 +18,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  if (new URL(e.request.url).search) return;        // consulta de versão: direto na rede
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

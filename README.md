@@ -15,6 +15,7 @@ servidor.
 | Acelerar | seta para cima (segurar) | lado direito da tela |
 | Soltar a embreagem na largada e subir marcha | espaço ou seta para a direita | lado esquerdo da tela |
 | Reduzir marcha | seta para baixo ou para a esquerda | pedal MARCHA -, no canto esquerdo |
+| Voltar | Esc | VOLTAR, no canto de cima, ou o voltar do celular |
 | Silenciar | M | menu Som |
 
 Na largada, mantenha o giro na faixa verde do conta-giros e solte a embreagem

@@ -149,11 +149,11 @@
     };
     const menu = new Menu({ x: 0, y: 72, w: 300, items: [
       ...LETTERS.map(ch => ({ label: ch, action: () => add(ch) })),
-      { label: 'Espaço', action: () => add(' ') }, { label: 'Apagar', action: erase }, { label: 'Pronto', action: finish }
+      { label: 'Espaço', action: () => add(' ') }, { label: 'Apagar', action: erase }, { label: 'Voltar', action: () => m.key('back') }, { label: 'Pronto', action: finish }
     ] });
     menu.rectOf = i => i < 30
       ? [menu.x + (i % 10) * KW, menu.y + Math.floor(i / 10) * KH, KW - 2, KH - 2]
-      : [menu.x + (i - 30) * 100, menu.y + 3 * KH + 4, 98, 27];
+      : [menu.x + (i - 30) * 75, menu.y + 3 * KH + 4, 73, 27];
     menu.choose = () => menu.items[menu.sel].action();
     const m = {
       menu,
@@ -175,10 +175,10 @@
       },
       key(k) {
         const s = menu.sel;
-        if (k === 'back') { SR.audio.play('back'); if (cancel) { SR.game.closeModal(m); cancel(); } } else if (k === 'ok') menu.choose();
+        if (k === 'back') { SR.audio.play('back'); SR.game.closeModal(m); cancel(); } else if (k === 'ok') menu.choose();
         else if (k === 'left' || k === 'right') menu.move(k === 'left' ? -1 : 1);
-        else if (k === 'down') menu.move(s < 20 ? 10 : s < 30 ? 30 + Math.min(2, Math.floor((s - 20) / 3.4)) - s : 0);
-        else if (k === 'up') menu.move(s >= 30 ? 21 + (s - 30) * 3 - s : s >= 10 ? -10 : 0);
+        else if (k === 'down') menu.move(s < 20 ? 10 : s < 30 ? 30 + Math.floor((s - 20) / 2.5) - s : 0);
+        else if (k === 'up') menu.move(s >= 30 ? 21 + Math.floor((s - 30) * 2.5) - s : s >= 10 ? -10 : 0);
       }
     };
     SR.game.openModal(m);
@@ -187,12 +187,13 @@
   function statusBar(g, place) {
     const W = SR.view.w, d = SR.state.data, car = SR.state.car();
     g.rect(0, 0, W, 24, 'black'); g.rect(0, 23, W, 1, 'amber');
-    g.text(place, 5, 3, 'amber');
+    g.rect(2, 2, 46, 19, 'dred'); g.box(2, 2, 46, 19, 'red'); g.text('VOLTAR', 25, 8, 'white', { align: 'center' });
+    g.text(place, 53, 3, 'amber');
     g.text(fmt(d.money), W / 2, 3, 'lime', { align: 'center' });
-    g.text(`${d.name}, dia ${d.day}`, W - 5, 3, 'lgray', { align: 'right' });
-    g.text(car ? SR.opponents.carName(car) : 'Sem carro', 5, 13, 'white');
+    g.text(`${d.name || 'Piloto'}, dia ${d.day}`, W - 5, 3, 'lgray', { align: 'right' });
+    g.text(car ? SR.opponents.carName(car) : 'Sem carro', 53, 13, 'white');
     g.text(SR.state.rank(), W - 58, 13, 'white', { align: 'right' });
-    g.text('Reputação:', W - 62 - SR.gfx.textWidth(SR.state.rank()), 13, 'gray', { align: 'right' });
+    if (W >= 380) g.text('Reputação:', W - 62 - SR.gfx.textWidth(SR.state.rank()), 13, 'gray', { align: 'right' });
     for (let i = 0; i < 10; i++) g.rect(W - 54 + i * 5, 13, 4, 7, d.rep >= i * 10 + 5 ? 'red' : 'char');
   }
 

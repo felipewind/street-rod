@@ -53,6 +53,7 @@
 
   SR.night = false;   // já saiu para correr hoje? voltar para casa encerra o dia
   SR.game.screens.map = {
+    bar: true,
     enter() {
       SR.audio.music.play();
       const from = Math.max(0, index(SR.state.data.location));

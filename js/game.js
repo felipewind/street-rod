@@ -52,6 +52,8 @@
     if (type === 'move') { if (t.menu) t.menu.hover(x, y); return; }
     SR.audio.init();
     if (trans < .5) return;
+    // VOLTAR da barra de status, sempre no mesmo canto
+    if (!modals.length && current.bar && x < 52 && y < 24) return current.key('back');
     if (t.menu && t.menu.tap(x, y)) return;
     if (t.tap) t.tap(x, y);
   }
@@ -60,6 +62,7 @@
     screens, held, go, press, release, pointer, zone,
     get name() { return currentName; },
     get modal() { return modals[modals.length - 1] || null; },
+    back() { press('back'); release('back'); },
     openModal: m => modals.push(m),
     closeModal(m) { const i = modals.indexOf(m); if (i >= 0) modals.splice(i, 1); },
     /* Girou ou redimensionou: ajusta a largura e encerra a transição. */
