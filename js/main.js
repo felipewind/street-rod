@@ -67,7 +67,7 @@
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
   });
 
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => { resize(); game.settle(); });
   if (window.matchMedia('(pointer: coarse)').matches) body.classList.add('touch');
   resize();
   game.start(canvas);

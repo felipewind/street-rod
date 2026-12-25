@@ -2,6 +2,9 @@
 (function (SR) {
   'use strict';
   const W = 320, H = 200;
+  /* As telas são minúsculas: desenhar na memória comum é rápido e evita que
+     celulares acumulem fila na placa de vídeo e congelem a imagem. */
+  SR.CANVAS = { willReadFrequently: true };
 
   const PAL = {
     black: '#0b0b14', char: '#2c2c38', dgray: '#4c4c58', gray: '#80808a', lgray: '#b8b8b0', white: '#f4f0e0',
@@ -99,7 +102,7 @@
     if (c) return c;
     if (textCache.size > 500) textCache.clear();
     c = makeCanvas(Math.max(1, textWidth(str, scale)), 13 * scale);
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', SR.CANVAS);
     ctx.fillStyle = PAL[color] || color;
     let x = 0;
     for (const ch of str) {
@@ -115,7 +118,7 @@
   class Surface {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
+      this.ctx = canvas.getContext('2d', SR.CANVAS);
       this.ctx.imageSmoothingEnabled = false;
     }
     rect(x, y, w, h, c) {
@@ -168,7 +171,7 @@
       c = c || 'black';
       if (!this.veils) this.veils = {};
       if (!this.veils[c]) {
-        const t = makeCanvas(2, 2), tc = t.getContext('2d');
+        const t = makeCanvas(2, 2), tc = t.getContext('2d', SR.CANVAS);
         tc.fillStyle = PAL[c];
         tc.fillRect(0, 0, 1, 1); tc.fillRect(1, 1, 1, 1);
         this.veils[c] = this.ctx.createPattern(t, 'repeat');

@@ -20,8 +20,8 @@
     current.draw(g);
     for (const m of modals) m.draw(g);
     if (trans < 1) {
-      for (let y = 0; y < H; y += 10) for (let x = 0; x < W; x += 10) {
-        if (((x * 7 + y * 13 + (x * y) / 10) % 97) / 97 >= trans) g.ctx.drawImage(prev.canvas, x, y, 10, 10, x, y, 10, 10);
+      for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
+        if (((x * 7 + y * 13 + (x * y) / 20) % 97) / 97 >= trans) g.ctx.drawImage(prev.canvas, x, y, 20, 20, x, y, 20, 20);
       }
     }
   }
@@ -60,6 +60,8 @@
     get modal() { return modals[modals.length - 1] || null; },
     openModal: m => modals.push(m),
     closeModal(m) { const i = modals.indexOf(m); if (i >= 0) modals.splice(i, 1); },
+    /* girou ou redimensionou: não deixa transição pela metade */
+    settle() { trans = 1; },
     start(canvas) {
       g = new Surface(canvas);
       prev = new Surface(makeCanvas(W, H));

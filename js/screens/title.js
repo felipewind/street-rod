@@ -11,7 +11,7 @@
       const chrome = ['white', 'cyan', 'sky', 'blue', 'night', 'dred', 'orange', 'amber', 'yellow'];
       for (let y = 0; y < 7 * s; y++) src.rect(0, 3 + y, w, 1, chrome[Math.min(chrome.length - 1, Math.floor(y / (7 * s) * chrome.length))]);
       // inclina e contorna
-      const mask = makeCanvas(w, h), mc = mask.getContext('2d');
+      const mask = makeCanvas(w, h), mc = mask.getContext('2d', SR.CANVAS);
       mc.drawImage(src.canvas, 0, 0); mc.globalCompositeOperation = 'source-in'; mc.fillStyle = PAL.black; mc.fillRect(0, 0, w, h);
       for (const [img, off] of [[mask, [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [3, 3]]], [src.canvas, [[0, 0]]]])
         for (const [dx, dy] of off) for (let y = 0; y < h; y++) out.ctx.drawImage(img, 0, y, w, 1, Math.floor((h - y) / 5) + dx, y + dy, w, 1);
