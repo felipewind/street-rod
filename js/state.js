@@ -4,7 +4,7 @@
   const START_MONEY = 350;
   let data = null;
 
-  const RANKS = [[0, 'Zé Ninguém'], [8, 'Novato'], [20, 'Conhecido'], [38, 'Respeitado'], [60, 'Temido'], [85, 'Lenda']];
+  const RANKS = [[0, 'Anônimo'], [8, 'Novato'], [20, 'Conhecido'], [38, 'Respeitado'], [60, 'Temido'], [85, 'Lenda']];
 
   function fresh() {
     const d = {
@@ -19,8 +19,9 @@
 
   SR.state = {
     get data() { return data; },
-    newGame() {
+    newGame(name) {
       data = fresh();
+      data.name = name || 'Piloto';
       this.addCar({ model: 'pioneer', color: 'gray', cond: 84 });
       this.save();
     },

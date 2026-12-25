@@ -11,34 +11,11 @@
   <link rel="apple-touch-icon" href="assets/images/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-mode="menu">
+<body>
   <main id="stage">
     <canvas id="screen" width="320" height="200" tabindex="0"
-      aria-label="Street Racing: jogo em canvas. Use as setas, Enter e Esc; na corrida, seta para cima acelera e espaço solta a embreagem e troca de marcha."></canvas>
+      aria-label="Street Racing: jogo em canvas. Use as setas, Enter e Esc; na corrida, seta para cima acelera e espaço solta a embreagem e sobe a marcha, seta para baixo reduz."></canvas>
   </main>
-
-  <!-- Controles de toque: só aparecem em telas sensíveis ao toque -->
-  <div id="pad-left" class="pad">
-    <div class="group menu cross">
-      <button data-key="up" data-label="^" aria-label="Cima"></button>
-      <button data-key="left" data-label="&lt;" aria-label="Esquerda"></button>
-      <button data-key="right" data-label="&gt;" aria-label="Direita"></button>
-      <button data-key="down" data-label="v" aria-label="Baixo"></button>
-    </div>
-    <div class="group race">
-      <button data-key="back" class="small" data-label="SAIR" aria-label="Desistir da corrida"></button>
-      <button data-key="clutch" class="big blue" data-label="MARCHA" aria-label="Embreagem e troca de marcha"></button>
-    </div>
-  </div>
-  <div id="pad-right" class="pad">
-    <div class="group menu">
-      <button data-key="back" class="small" data-label="VOLTAR" aria-label="Voltar"></button>
-      <button data-key="ok" class="big red" data-label="OK" aria-label="Confirmar"></button>
-    </div>
-    <div class="group race">
-      <button data-key="gas" class="big red" data-label="ACELERA" aria-label="Acelerar"></button>
-    </div>
-  </div>
 
   <noscript>Este jogo precisa de JavaScript ativado.</noscript>
 

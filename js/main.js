@@ -4,23 +4,17 @@
   const canvas = document.getElementById('screen'), body = document.body, root = document.documentElement;
   const game = SR.game;
 
-  function setTouch() {
-    if (body.classList.contains('touch')) return;
-    body.classList.add('touch');
-    resize();
-  }
-
   function resize() {
-    const w = root.clientWidth, h = window.innerHeight, dpr = window.devicePixelRatio || 1;
-    const touch = body.classList.contains('touch'), portrait = h > w;
-    body.classList.toggle('portrait', portrait);
-    body.classList.toggle('landscape', !portrait);
-    const availW = touch && !portrait ? w - 212 : w, availH = touch && portrait ? h * .6 : h;
-    let s = Math.min(availW / 320, availH / 200) * dpr;
+    const pad = getComputedStyle(body), px = k => parseFloat(pad[k]) || 0, dpr = window.devicePixelRatio || 1;
+    const w = (root.clientWidth - px('paddingLeft') - px('paddingRight')) * dpr;
+    const h = (window.innerHeight - px('paddingTop') - px('paddingBottom')) * dpr;
+    let s = Math.min(w / SR.view.MIN, h / SR.view.h);
     // pixels inteiros quando a perda de área é pequena
-    if (Math.floor(s) >= 1 && Math.floor(s) / s > .86) s = Math.floor(s);
-    canvas.style.width = 320 * s / dpr + 'px';
-    canvas.style.height = 200 * s / dpr + 'px';
+    if (s >= 1 && Math.floor(s) / s > .93) s = Math.floor(s);
+    const wide = Math.max(SR.view.MIN, Math.min(SR.view.MAX, Math.floor(w / s / 4 + .01) * 4));
+    game.resize(wide);
+    canvas.style.width = wide * s / dpr + 'px';
+    canvas.style.height = SR.view.h * s / dpr + 'px';
   }
 
   /* ---------- teclado ---------- */
@@ -28,11 +22,13 @@
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     Enter: 'ok', NumpadEnter: 'ok', Space: 'clutch', Escape: 'back', Backspace: 'back'
   };
-  const translate = k => game.screens[game.name].touch === 'race' && !game.modal ? (k === 'up' ? 'gas' : k) : (k === 'clutch' ? 'ok' : k);
+  const translate = k => game.screens[game.name].racing && !game.modal ? ({ up: 'gas', right: 'clutch', left: 'down' }[k] || k) : (k === 'clutch' ? 'ok' : k);
   const down = {};
   window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'KeyM' && !e.repeat) { SR.audio.init(); SR.audio.change('mute', !SR.audio.cfg.mute); return; }
+    if (e.code === 'KeyM' && !e.repeat && !(game.modal && game.modal.type)) { SR.audio.init(); SR.audio.change('mute', !SR.audio.cfg.mute); return; }
+    // enquanto se digita o nome, as letras vão para a janela
+    if (game.modal && game.modal.type && game.modal.type(e.key)) { e.preventDefault(); return; }
     const k = KEYS[e.code];
     if (!k) return;
     e.preventDefault();
@@ -44,31 +40,31 @@
     game.press(down[e.code]);
   });
   window.addEventListener('keyup', e => { if (down[e.code]) { game.release(down[e.code]); delete down[e.code]; } });
-  window.addEventListener('blur', () => { for (const k in game.held) game.release(k); for (const c in down) delete down[c]; });
+  window.addEventListener('blur', () => { for (const k in game.held) game.release(k); for (const c in down) delete down[c]; fingers.clear(); });
 
-  /* ---------- mouse e toque na tela ---------- */
-  const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 320, (e.clientY - r.top) / r.height * 200]; };
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') game.pointer('move', ...pos(e)); });
-  canvas.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch') setTouch();
-    game.pointer('down', ...pos(e));
+  /* ---------- mouse e toque: a janela inteira responde ---------- */
+  const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SR.view.w, (e.clientY - r.top) / r.height * SR.view.h]; };
+  const fingers = new Map();
+  window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') game.pointer('move', ...pos(e)); });
+  window.addEventListener('pointerdown', e => {
+    SR.touch = e.pointerType !== 'mouse';
+    const at = pos(e), k = game.zone(...at);
+    if (!k) return game.pointer('down', ...at);
+    game.release(k);
+    fingers.set(e.pointerId, k);
+    game.press(k);
   });
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => {
+    const k = fingers.get(e.pointerId);
+    fingers.delete(e.pointerId);
+    if (k && ![...fingers.values()].includes(k)) game.release(k);
+  }));
+  // no toque, o navegador só libera o som ao levantar o dedo
+  window.addEventListener('pointerup', SR.audio.init);
   window.addEventListener('contextmenu', e => e.preventDefault());
 
-  /* ---------- botões de toque ---------- */
-  document.querySelectorAll('.pad button').forEach(b => {
-    const label = b.dataset.label, w = SR.gfx.textWidth(label), arrow = label.length === 1;
-    const c = SR.gfx.makeCanvas(w + 2, 12), k = b.dataset.key, scale = arrow ? 3 : 2;
-    new SR.gfx.Surface(c).text(label, 1, 3, 'white');
-    c.style.width = (w + 2) * scale + 'px';
-    b.appendChild(c);
-    const off = () => { b.classList.remove('down'); game.release(k); };
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); game.press(k); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
-  });
-
-  window.addEventListener('resize', () => { resize(); game.settle(); });
-  if (window.matchMedia('(pointer: coarse)').matches) body.classList.add('touch');
+  window.addEventListener('resize', resize);
+  SR.touch = window.matchMedia('(pointer: coarse)').matches;
   resize();
   game.start(canvas);
 })(window.SR = window.SR || {});

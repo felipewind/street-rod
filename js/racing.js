@@ -42,9 +42,10 @@
 
     shift(dir) {
       const g = this.gear + dir;
-      if (this.staged || this.shifting || g < 0 || g >= this.s.gears.length) return false;
+      // no meio de uma troca só vale voltar atrás
+      if (this.staged || (this.shifting && dir === this.lastDir) || g < 0 || g >= this.s.gears.length) return false;
       if (dir < 0 && this.v / this.s.radius * this.s.gears[g] * this.s.final * RPM > this.s.limit) return false;
-      this.gear = g;
+      this.gear = g; this.lastDir = dir;
       this.shiftT = this.s.shift;
       this.spinning = false;
       return true;
@@ -69,10 +70,12 @@
         const grip = s.grip * N;
         // quanto mais giro sobrando na largada, menos o pneu e a embreagem seguram
         const over = Math.min(1, Math.max(0, this.w - wWheel) * RPM / 4500);
-        const slide = grip * (.90 - .42 * over);
+        const slide = grip * (.92 - .20 * over);
         if (this.slipping) {
-          const clutch = s.tMax * (1.75 - .95 * over) * k * EFF / R;
-          F = Math.min(clutch, slide);
+          // com giro baixo o piloto queima embreagem em vez de deixar o motor afogar
+          const bite = Math.max(0, Math.min(1, (this.rpm - IDLE) / 1500));
+          const clutch = s.tMax * (1.75 - .60 * over) * bite * k * EFF / R;
+          F = Math.min(clutch, slide) * (.65 + .35 * bite);
           this.w += (te - F * R / (k * EFF)) / INERTIA * dt;
           this.spinning = this.w > wWheel * 1.1 && slide <= clutch;
           if (this.w * RPM < IDLE) {                                   // quase apagou
@@ -130,7 +133,7 @@
 
   function drive(r, ai) {
     if (r.spinning && ai.ease) ai.thr = Math.max(1 - .55 * ai.ease, ai.thr - .06); else ai.thr = Math.min(1, ai.thr + .03);
-    r.throttle = ai.thr;
+    r.throttle = ai.thr * (ai.push || 1);
     if (!r.shifting && !r.slipping && r.rpm >= ai.shiftRpm + (ai.err ? ai.err[r.gear] || 0 : 0)) r.shift(1);
     // patinou até o corte de giro: troca assim mesmo
     if (!r.shifting && r.slipping && r.rpm > r.s.limit - 100 && r.v > 9) r.shift(1);
@@ -148,7 +151,7 @@
       launchRpm: Math.max(1000, Math.min(s.red, m.launchRpm + gauss(rnd) * 1300 * miss + 700 * miss * (opp.aggr - .4))),
       shiftRpm: m.shiftRpm,
       err: s.gears.map(() => Math.min(s.limit - 40 - m.shiftRpm, gauss(rnd) * 600 * miss - 1100 * miss)),
-      ease: opp.skill, thr: 1
+      ease: opp.skill, thr: 1, push: opp.push
     };
   }
 

@@ -6,13 +6,14 @@
   let seed = 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  function stars(g, w, h, n) { for (let i = 0; i < n; i++) g.rect(rnd() * w, rnd() * h, 1, 1, rnd() < .3 ? 'white' : rnd() < .5 ? 'cyan' : 'sky'); }
+  function stars(g, w, h, n, x) { for (let i = 0; i < n; i++) g.rect((x || 0) + rnd() * w, rnd() * h, 1, 1, rnd() < .3 ? 'white' : rnd() < .5 ? 'cyan' : 'sky'); }
 
   /* Silhueta de cidade, repetível na horizontal */
-  function skyline(g, base, w, tall, body, lit) {
-    let x = 0;
-    while (x < w) {
-      const bw = Math.min(w - x, 12 + Math.floor(rnd() * 22)), bh = 8 + Math.floor(rnd() * tall);
+  function skyline(g, base, w, tall, body, lit, x0) {
+    let x = x0 || 0;
+    const end = x + w;
+    while (x < end) {
+      const bw = Math.min(end - x, 12 + Math.floor(rnd() * 22)), bh = 8 + Math.floor(rnd() * tall);
       g.rect(x, base - bh, bw, bh, body);
       if (rnd() < .35 && bw > 10) { g.rect(x + bw / 2, base - bh - 6, 1, 6, body); g.rect(x + bw / 2, base - bh - 7, 1, 1, 'red'); }
       for (let wy = base - bh + 3; wy < base - 3; wy += 4) for (let wx = x + 2; wx < x + bw - 2; wx += 4) if (rnd() < .35) g.rect(wx, wy, 2, 2, lit);
@@ -28,31 +29,33 @@
     }
   }
 
+  /* Cada cenário é composto para 320 e centralizado; L é a borda esquerda e
+     W a largura visíveis, para o fundo preencher telas largas. */
   const SCENES = {
-    title(g) {
-      g.gradient(0, 0, 320, 132, ['navy', 'night', 'purple', 'magenta', 'orange', 'amber']);
-      stars(g, 320, 50, 60);
+    title(g, L, W) {
+      g.gradient(L, 0, W, 132, ['navy', 'night', 'purple', 'magenta', 'orange', 'amber']);
+      stars(g, W, 50, 80, L);
       for (let y = 0; y < 60; y++) {                                     // sol fatiado
         const w = Math.sqrt(3600 - (60 - y) * (60 - y));
         if (y < 28 || y % 7 > (y - 20) / 12) g.rect(160 - w, 72 + y, w * 2, 1, y < 22 ? 'yellow' : y < 42 ? 'amber' : 'orange');
       }
-      g.poly([[0, 132], [0, 112], [34, 100], [70, 116], [104, 104], [140, 122], [170, 132]], 'purple');
-      g.poly([[150, 132], [196, 118], [232, 102], [262, 114], [296, 96], [320, 108], [320, 132]], 'purple');
-      skyline(g, 132, 320, 14, 'navy', 'amber');
-      palm(g, 18, 134, 52, 'black'); palm(g, 292, 134, 60, 'black'); palm(g, 266, 134, 36, 'black');
-      g.gradient(0, 132, 320, 68, ['char', 'black', 'black']);
-      g.rect(0, 132, 320, 1, 'orange'); g.rect(0, 134, 320, 1, 'dgray');
-      for (let x = -10; x < 320; x += 44) g.rect(x, 163, 24, 2, 'amber');
+      g.poly([[L, 132], [L, 118], [0, 112], [34, 100], [70, 116], [104, 104], [140, 122], [170, 132]], 'purple');
+      g.poly([[150, 132], [196, 118], [232, 102], [262, 114], [296, 96], [320, 108], [L + W, 120], [L + W, 132]], 'purple');
+      skyline(g, 132, W, 14, 'navy', 'amber', L);
+      palm(g, L + 18, 134, 52, 'black'); palm(g, L + W - 28, 134, 60, 'black'); palm(g, 266, 134, 36, 'black');
+      g.gradient(L, 132, W, 68, ['char', 'black', 'black']);
+      g.rect(L, 132, W, 1, 'orange'); g.rect(L, 134, W, 1, 'dgray');
+      for (let x = L - 10; x < L + W; x += 44) g.rect(x, 163, 24, 2, 'amber');
     },
 
-    garage(g) {
-      g.rect(0, 24, 320, 84, 'brown');
+    garage(g, L, W) {
+      g.rect(L, 24, W, 84, 'brown');
       for (let y = 24; y < 108; y += 6) {
-        g.rect(0, y, 320, 1, 'dbrown');
-        for (let x = (y / 6 & 1) * 7; x < 320; x += 14) g.rect(x, y, 1, 6, 'dbrown');
+        g.rect(L, y, W, 1, 'dbrown');
+        for (let x = (y / 6 & 1) * 7 - 154; x < 474; x += 14) g.rect(x, y, 1, 6, 'dbrown');
       }
-      for (let i = 0; i < 90; i++) { const r = Math.floor(rnd() * 14); g.rect(Math.floor(rnd() * 22) * 14 + (r & 1) * 7 + 1, 24 + r * 6 + 1, 12, 5, rnd() < .5 ? '#6c3c1c' : '#8c5428'); }
-      g.shade(0, 24, 320, 10);
+      for (let i = 0; i < 190; i++) { const r = Math.floor(rnd() * 14); g.rect(Math.floor(rnd() * 44 - 11) * 14 + (r & 1) * 7 + 1, 24 + r * 6 + 1, 12, 5, rnd() < .5 ? '#6c3c1c' : '#8c5428'); }
+      g.shade(L, 24, W, 10);
       // janela
       g.rect(20, 36, 50, 38, 'black'); g.gradient(22, 38, 46, 34, ['navy', 'night', 'purple']);
       stars(g, 1, 1, 0); for (let i = 0; i < 12; i++) g.rect(23 + rnd() * 43, 39 + rnd() * 20, 1, 1, 'white');
@@ -74,17 +77,22 @@
       // bancada
       g.rect(0, 84, 58, 4, 'tan'); g.rect(4, 88, 4, 22, 'dbrown'); g.rect(48, 88, 4, 22, 'dbrown'); g.rect(12, 76, 16, 8, 'red'); g.rect(17, 74, 6, 2, 'lgray'); g.rect(36, 78, 7, 6, 'gray');
       // piso
-      g.gradient(0, 108, 320, 42, ['gray', 'dgray', 'dgray']);
-      for (let i = -8; i <= 8; i++) g.line(160 + i * 26, 108, 160 + i * 62, 150, 'char');
-      for (const y of [114, 124, 138]) g.rect(0, y, 320, 1, 'char');
-      g.rect(0, 107, 320, 1, 'black');
+      g.gradient(L, 108, W, 42, ['gray', 'dgray', 'dgray']);
+      for (let i = -16; i <= 16; i++) g.line(160 + i * 26, 108, 160 + i * 62, 150, 'char');
+      for (const y of [114, 124, 138]) g.rect(L, y, W, 1, 'char');
+      g.rect(L, 107, W, 1, 'black');
+      // só aparecem em telas largas: cartaz à esquerda, bomba de gasolina à direita
+      g.rect(-48, 36, 38, 48, 'cream'); g.box(-48, 36, 38, 48, 'black'); g.rect(-45, 39, 32, 22, 'sky'); g.circle(-29, 50, 7, 'yellow'); g.rect(-45, 55, 32, 6, 'char');
+      g.text('CORRA', -29, 64, 'red', { align: 'center' }); g.text('1951', -29, 74, 'dbrown', { align: 'center' });
+      g.rect(334, 56, 26, 58, 'black'); g.rect(335, 57, 24, 56, 'red'); g.rect(339, 62, 16, 14, 'cream'); g.text('88', 347, 65, 'black', { align: 'center' }); g.rect(337, 96, 20, 2, 'dred'); g.circle(347, 50, 8, 'cream'); g.circle(347, 50, 5, 'red'); g.line(360, 70, 366, 90, 'black'); g.line(366, 90, 360, 104, 'black');
       // luminária
       g.rect(159, 24, 1, 5, 'black'); g.poly([[146, 34], [154, 28], [166, 28], [174, 34]], 'dgreen'); g.rect(150, 34, 20, 2, 'yellow');
     },
 
-    drivein(g) {
-      g.gradient(0, 24, 320, 86, ['black', 'navy', 'night', 'purple']);
-      stars(g, 320, 70, 70);
+    drivein(g, L, W) {
+      g.gradient(L, 24, W, 86, ['black', 'navy', 'night', 'purple']);
+      stars(g, W, 70, 90, L);
+      palm(g, -34, 108, 46, 'black'); palm(g, -62, 108, 34, 'black'); palm(g, 340, 108, 50, 'black'); palm(g, 368, 108, 36, 'black');
       // tela de cinema ao fundo
       g.rect(8, 44, 74, 42, 'black'); g.gradient(11, 47, 68, 36, ['lgray', 'gray', 'dgray']);
       g.poly([[24, 83], [30, 66], [42, 60], [50, 66], [52, 83]], 'char'); g.circle(41, 58, 6, 'char'); g.rect(33, 52, 17, 2, 'black'); g.rect(37, 47, 9, 5, 'black');
@@ -103,25 +111,25 @@
       g.rect(290, 48, 3, 60, 'gray'); g.rect(304, 48, 3, 60, 'gray');
       g.poly([[284, 30], [314, 30], [318, 42], [314, 54], [284, 54], [280, 42]], 'dred'); g.text('BIG', 299, 33, 'yellow', { align: 'center' }); g.text('LU', 299, 43, 'yellow', { align: 'center' });
       // pátio
-      g.gradient(0, 108, 320, 44, ['dgray', 'char', 'char']);
-      g.rect(0, 108, 320, 1, 'lgray');
-      for (let i = 0; i < 4; i++) g.poly([[4 + i * 104, 122], [6 + i * 104, 122], [-2 + i * 104, 152], [-5 + i * 104, 152]], 'cream');
-      for (let i = 0; i < 9; i++) g.rect(rnd() * 320, 124 + rnd() * 26, 5, 1, 'black');
+      g.gradient(L, 108, W, 44, ['dgray', 'char', 'char']);
+      g.rect(L, 108, W, 1, 'lgray');
+      for (let i = 0; i < 4; i++) { const x = L + i * (W - 8) / 3; g.poly([[x + 4, 122], [x + 6, 122], [x - 2, 152], [x - 5, 152]], 'cream'); }
+      for (let i = 0; i < 9; i++) g.rect(L + rnd() * W, 124 + rnd() * 26, 5, 1, 'black');
     },
 
-    map(g) {
-      g.rect(0, 24, 320, 176, 'dgreen');
-      for (let i = 0; i < 700; i++) g.rect(rnd() * 320, 24 + rnd() * 176, 2, 1, rnd() < .5 ? 'green' : '#164c30');
+    map(g, L, W) {
+      g.rect(L, 24, W, 176, 'dgreen');
+      for (let i = 0; i < 900; i++) g.rect(L + rnd() * W, 24 + rnd() * 176, 2, 1, rnd() < .5 ? 'green' : '#164c30');
       const road = (x, y, w, h) => { g.rect(x - 2, y - 2, w + 4, h + 4, 'tan'); };
       const tar = (x, y, w, h) => { g.rect(x, y, w, h, 'dgray'); };
-      const R = [[0, 104, 320, 14], [56, 72, 12, 40], [156, 72, 12, 40], [256, 72, 12, 40], [96, 110, 12, 36], [216, 110, 12, 36]];
+      const R = [[L, 104, W, 14], [56, 72, 12, 40], [156, 72, 12, 40], [256, 72, 12, 40], [96, 110, 12, 36], [216, 110, 12, 36]];
       R.forEach(r => road(...r)); R.forEach(r => tar(...r));
-      for (let x = 4; x < 320; x += 14) g.rect(x, 110, 7, 1, 'yellow');
+      for (let x = L + 4; x < L + W; x += 14) g.rect(x, 110, 7, 1, 'yellow');
       // riacho
-      g.poly([[300, 24], [320, 24], [320, 70], [308, 58]], 'blue'); g.line(304, 34, 318, 60, 'sky');
-      for (let i = 0; i < 26; i++) {
-        const x = 6 + rnd() * 305, y = 32 + rnd() * 150;
-        if ((y > 60 && y < 160) || (y < 74 && [62, 162, 262].some(c => Math.abs(x - c) < 46)) || (y > 124 && [102, 222].some(c => Math.abs(x - c) < 62))) continue;
+      g.poly([[300, 24], [L + W, 24], [L + W, 92], [320, 70], [308, 58]], 'blue'); g.line(304, 34, 318, 60, 'sky');
+      for (let i = 0; i < 44; i++) {
+        const x = L + 6 + rnd() * (W - 15), y = 32 + rnd() * 150;
+        if ((y > 60 && y < 160) || (x > 296 && y < 98) || (y < 74 && [62, 162, 262].some(c => Math.abs(x - c) < 46)) || (y > 124 && [102, 222].some(c => Math.abs(x - c) < 62))) continue;
         g.circle(x + 1, y + 2, 4, 'black'); g.circle(x, y, 4, 'dgreen'); g.circle(x - 1, y - 1, 2, 'green');
       }
       const house = (x, y, w, h, roof, dark, wall) => {
@@ -143,7 +151,7 @@
     },
 
     /* camadas da pista: tiles repetíveis */
-    raceSky(g) { g.gradient(0, 0, 320, 60, ['black', 'navy', 'night', 'purple', 'magenta']); stars(g, 320, 34, 50); g.circle(262, 14, 7, 'cream'); g.circle(259, 12, 2, 'tan'); g.circle(264, 17, 1, 'tan'); },
+    raceSky(g) { g.gradient(0, 0, 620, 60, ['black', 'navy', 'night', 'purple', 'magenta']); stars(g, 620, 34, 95); g.circle(262, 14, 7, 'cream'); g.circle(259, 12, 2, 'tan'); g.circle(264, 17, 1, 'tan'); },
     raceCity(g) { skyline(g, 22, 320, 12, 'navy', 'amber'); },
     raceStands(g) {
       g.rect(0, 6, 250, 24, 'char');
@@ -163,13 +171,15 @@
 
   SR.scenes = {
     get(name, w, h) {
-      if (!cache[name]) {
+      const W = SR.view.w, key = w ? name : name + W;
+      if (!cache[key]) {
         seed = 7 + name.length * 131;
-        const g = new Surface(makeCanvas(w || 320, h || 200));
-        SCENES[name](g);
-        cache[name] = g.canvas;
+        const g = new Surface(makeCanvas(w || W, h || 200)), ox = w ? 0 : W - 320 >> 1;
+        g.ctx.translate(ox, 0);
+        SCENES[name](g, -ox, W);
+        cache[key] = g.canvas;
       }
-      return cache[name];
+      return cache[key];
     }
   };
 })(window.SR = window.SR || {});

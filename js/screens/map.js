@@ -47,7 +47,8 @@
     },
     tap(x, y) {
       if (path) return;
-      const i = PLACES.findIndex(p => Math.abs(p.x - x) < 48 && (p.y < ROAD ? y > 24 && y < 90 : y > 134 && y < 184));
+      x -= SR.view.w - 320 >> 1;
+      const i = PLACES.findIndex(p => Math.abs(p.x - x) < 52 && (p.y < ROAD ? y > 24 && y < 90 : y > 134 && y < 184));
       if (i >= 0) { sel = i; drive(); }
     },
     update(dt) {
@@ -61,7 +62,9 @@
       if (!path.length) arrive();
     },
     draw(g) {
+      const W = SR.view.w;
       g.image(SR.scenes.get('map'), 0, 0);
+      g.ctx.save(); g.ctx.translate(W - 320 >> 1, 0);
       PLACES.forEach((p, i) => {
         const w = SR.gfx.textWidth(p.name) + 8, on = i === sel;
         g.rect(p.x - w / 2, p.label, w, 11, on ? 'red' : 'black');
@@ -72,8 +75,9 @@
       const car = SR.state.car(), paint = SR.gfx.PAINT[car ? car.color : 'gray'], horiz = path && path.length && Math.abs(path[0][1] - py) < 1;
       const w = horiz ? 12 : 7, h = horiz ? 7 : 12;
       g.rect(px - w / 2, py - h / 2, w + 1, h + 1, 'black'); g.rect(px - w / 2, py - h / 2, w, h, paint[1]); g.rect(px - w / 2 + 2, py - h / 2 + 2, w - 4, h - 4, 'night');
-      g.rect(0, 186, 320, 14, 'black'); g.rect(0, 186, 320, 1, 'amber');
-      g.text(PLACES[sel].info, 160, 190, 'white', { align: 'center' });
+      g.ctx.restore();
+      g.rect(0, 186, W, 14, 'black'); g.rect(0, 186, W, 1, 'amber');
+      g.text(PLACES[sel].info, W / 2, 190, 'white', { align: 'center' });
       SR.ui.statusBar(g, 'VALE CROMADO');
     }
   };

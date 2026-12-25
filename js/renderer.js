@@ -1,7 +1,9 @@
 /* Camada gráfica: paleta fixa, primitivas sem suavização, texto bitmap. */
 (function (SR) {
   'use strict';
-  const W = 320, H = 200;
+  const H = 200;
+  /* Altura fixa de 200; a largura acompanha a tela, de 320 (como no DOS) a 620. */
+  const view = SR.view = { w: 320, h: H, MIN: 320, MAX: 620 };
   /* As telas são minúsculas: desenhar na memória comum é rápido e evita que
      celulares acumulem fila na placa de vídeo e congelem a imagem. */
   SR.CANVAS = { willReadFrequently: true };
@@ -222,5 +224,5 @@
   }
 
   buildFont();
-  SR.gfx = { W, H, PAL, PAINT, BAYER, Surface, spans, wrap, textWidth, makeCanvas };
+  SR.gfx = { PAL, PAINT, BAYER, Surface, spans, wrap, textWidth, makeCanvas, hasGlyph: ch => ch in glyphs };
 })(window.SR = window.SR || {});

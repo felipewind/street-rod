@@ -8,24 +8,24 @@
   function build(sel) {
     const d = SR.state.data, car = SR.state.car(), many = d.cars.length > 1;
     const items = car ? [
-      { label: 'Sair com o carro', action: () => { SR.audio.play('leave'); SR.game.go('map'); } },
+      { label: 'Ir para a rua', action: () => { SR.audio.play('leave'); SR.game.go('map'); } },
       { label: 'Ficha técnica', action: () => { sheet = 'car'; } },
-      { label: `Trocar de carro (${d.cars.length})`, off: many ? null : 'Você só tem este carro. Ganhe outro apostando documentos.', action: swap }
+      { label: `Trocar (${d.cars.length})`, off: many ? null : 'Você só tem este carro. Ganhe outro apostando documentos.', action: swap }
     ] : [
-      { label: `Lata velha por ${fmt(SR.economy.JUNK_PRICE)}`, sound: 'cash', off: d.money < SR.economy.JUNK_PRICE ? 'O Tio Nilo não vende fiado. Faça uns bicos.' : null,
-        action: () => { SR.economy.buyJunk(); build(); SR.ui.message('Tio Nilo entrega a chave: "Trata com carinho. E com chave de fenda."'); } }
+      { label: 'Lata velha', off: d.money < SR.economy.JUNK_PRICE ? 'O Tio Nilo não vende fiado. Faça uns bicos.' : null,
+        action: () => SR.ui.confirm(`Tio Nilo vende outro Paxley 1949 cansado por ${fmt(SR.economy.JUNK_PRICE)}.`, 'Comprar', () => { SR.economy.buyJunk(); SR.audio.play('cash'); build(); SR.ui.message('Tio Nilo entrega a chave: "Trata com carinho. E com chave de fenda."'); }) }
     ];
     items.push(
-      { label: 'Fazer um bico', action: () => { const msg = SR.economy.work(); SR.audio.play('cash'); build(menu.sel); SR.ui.message(msg, null, 'FIM DE EXPEDIENTE'); } },
+      { label: 'Fazer bico', action: () => { const msg = SR.economy.work(); SR.audio.play('cash'); build(menu.sel); SR.ui.message(msg, null, 'FIM DE EXPEDIENTE'); } },
       { label: 'Histórico', action: () => { sheet = 'history'; } },
       { label: 'Som', action: SR.ui.soundDialog },
-      { label: 'Como jogar', action: SR.showHelp },
-      { label: 'Salvar e sair', action: () => {
+      { label: 'Ajuda', action: SR.showHelp },
+      { label: 'Salvar, sair', action: () => {
         const ok = SR.state.save();
         SR.ui.message(ok ? 'Partida salva neste navegador.' : 'O navegador bloqueou o armazenamento. O progresso não será guardado.', () => SR.game.go('title'));
       } }
     );
-    menu = new SR.ui.Menu({ x: 6, y: 153, w: 208, rowH: 11, cols: 2, items, sel: Math.min(sel || 0, items.length - 1) });
+    menu = new SR.ui.Menu({ x: 4, y: 151, w: 316, rowH: 24, cols: 4, items, sel: Math.min(sel || 0, items.length - 1) });
   }
 
   function swap() {
@@ -36,7 +36,8 @@
   }
 
   function drawSheet(g) {
-    g.shade(0, 24, 320, 176);
+    g.shade(0, 24, SR.view.w, 176);
+    g.ctx.save(); g.ctx.translate(SR.view.w - 320 >> 1, 0);
     g.panel(14, 30, 292, 164);
     if (sheet === 'car') {
       const car = SR.state.car(), m = SR.data.cars[car.model], s = SR.racing.spec(car), p = SR.racing.measure(car);
@@ -70,6 +71,7 @@
       if (d.bestEt) g.text('Melhor tempo em racha: ' + num(d.bestEt, 2) + ' s', 24, 173, 'amber');
     }
     g.text('Toque ou tecle para fechar', 160, 182, 'gray', { align: 'center' });
+    g.ctx.restore();
   }
   const close = () => { sheet = null; SR.audio.play('back'); };
 
@@ -81,6 +83,8 @@
       SR.audio.music.play();
       if (p.newDay) SR.state.nextDay(); else SR.state.save();
       build();
+      // partidas antigas não tinham nome
+      if (!d.name) SR.ui.nameDialog(name => { d.name = name; SR.state.save(); });
       if (p.intro) SR.ui.message(`Verão, cidade de Vale Cromado. Seu Tio Nilo deixou para você um Paxley 1949 cansado e ${fmt(d.money)}. Toda noite, no drive-in Big Lu, alguém aposta que é mais rápido. Prove o contrário.`, null, 'STREET RACING');
       else if (d.pending) {
         const o = SR.opponents.get(d.pending.opp), pink = d.pending.pink;
@@ -93,17 +97,17 @@
     tap() { if (sheet) close(); },
     draw(g) {
       g.image(SR.scenes.get('garage'), 0, 0);
-      const d = SR.state.data, car = SR.state.car();
-      g.text(d.day, 96, 53, 'black', { align: 'center' });
+      const W = SR.view.w, ox = W - 320 >> 1, side = W >= 420 ? 106 : 0, d = SR.state.data, car = SR.state.car();
+      g.text(d.day, ox + 96, 53, 'black', { align: 'center' });
       SR.ui.statusBar(g, 'GARAGEM');
-      if (car) SR.carArt.draw(g, car.model, car.color, 160 - SR.carArt.lengthPx(car.model, .37) / 2, 141, .37);
-      else g.text('Só uma mancha de óleo no chão.', 160, 122, 'white', { align: 'center', shadow: 'black' });
-      g.rect(0, 149, 320, 51, 'navy'); g.rect(0, 149, 320, 1, 'amber'); g.rect(218, 152, 1, 45, 'blue');
-      menu.draw(g);
-      if (car) {
+      if (car) SR.carArt.draw(g, car.model, car.color, W / 2 - SR.carArt.lengthPx(car.model, .37) / 2, 141, .37);
+      else g.text('Só uma mancha de óleo no chão.', W / 2, 122, 'white', { align: 'center', shadow: 'black' });
+      g.rect(0, 149, W, 51, 'navy'); g.rect(0, 149, W, 1, 'amber');
+      menu.place(3, 151, W - 4 - side).draw(g);
+      if (car && side) {
         const s = SR.racing.spec(car), p = SR.racing.measure(car);
         [['Potência', num(s.cv) + ' cv'], ['Peso', s.kg + ' kg'], ['402 m', num(p.et, 2) + ' s'], ['Estado', num(car.cond) + '%']].forEach(([a, b], i) => {
-          g.text(a, 224, 155 + i * 11, 'cyan'); g.text(b, 315, 155 + i * 11, 'white', { align: 'right' });
+          g.text(a, W - 98, 155 + i * 11, 'cyan'); g.text(b, W - 6, 155 + i * 11, 'white', { align: 'right' });
         });
       }
       if (sheet) drawSheet(g);

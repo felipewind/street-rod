@@ -11,10 +11,10 @@ servidor.
 
 | Ação | Teclado | Celular |
 | --- | --- | --- |
-| Navegar e confirmar | setas, Enter, Esc (ou mouse) | botões ou toque na tela |
-| Acelerar | seta para cima (segurar) | botão vermelho |
-| Soltar a embreagem na largada e subir marcha | espaço | botão azul |
-| Reduzir marcha | seta para baixo | |
+| Navegar e confirmar | setas, Enter, Esc (ou mouse) | toque direto nos carros, lugares e opções |
+| Acelerar | seta para cima (segurar) | lado direito da tela |
+| Soltar a embreagem na largada e subir marcha | espaço ou seta para a direita | lado esquerdo da tela |
+| Reduzir marcha | seta para baixo ou para a esquerda | pedal MARCHA -, no canto esquerdo |
 | Silenciar | M | menu Som |
 
 Na largada, mantenha o giro na faixa verde do conta-giros e solte a embreagem
@@ -54,7 +54,7 @@ inicial e renova o cache offline.
 ## Organização
 
 ```
-index.html              tela, botões de toque e ordem dos scripts
+index.html              tela e ordem dos scripts
 manifest.webmanifest    instalação (PWA)
 sw.js                   cache offline
 js/data/                carros, pilotos e fonte bitmap

@@ -2,7 +2,7 @@
 (function (SR) {
   'use strict';
   const R = SR.racing, S = .19, PXM = 19, LANE = { opp: 96, me: 124 };
-  const W = 320;
+  let W = 320;           // largura visível, atualizada a cada quadro
   let st, menu;
 
   const num = (n, d) => n.toFixed(d).replace('.', ',');
@@ -39,8 +39,15 @@
     } else if (me.shift(1)) {
       SR.audio.play('shift');
       const d = st.preRpm - st.ideal.shiftRpm;
-      note(Math.abs(d) < 220 ? 'TROCA PERFEITA!' : d < -900 ? 'Cedo demais' : d < 0 ? 'Um pouco cedo' : 'Passou do ponto', .9);
+      note(st.preSpin ? 'Cedo demais! Reduza' : Math.abs(d) < 220 ? 'TROCA PERFEITA!' : d < -900 ? 'Cedo demais! Reduza' : d < 0 ? 'Um pouco cedo' : 'Passou do ponto', .9);
     }
+  }
+
+  function downshift() {
+    const me = st.me;
+    if (me.staged || me.gear === 0 || st.phase === 'foul') return;
+    if (me.shift(-1)) { SR.audio.play('shift'); note(`Voltou para a ${me.gear + 1}a`, .9); }
+    else { SR.audio.play('deny'); note('Rápido demais para reduzir', .9); }
   }
 
   function foul(who) {
@@ -53,10 +60,10 @@
     const { me, him, ai } = st;
     // acelerador progressivo
     const want = SR.game.held.gas && !me.finish ? 1 : 0;
-    st.gas += Math.max(-dt * 9, Math.min(dt * 6, want - st.gas));
+    st.gas += Math.max(-dt * 3.5, Math.min(dt * 6, want - st.gas));
     me.throttle = me.finish ? 0 : st.gas;
     me.brakes = !!me.finish;
-    st.preRpm = me.rpm;
+    st.preRpm = me.rpm; st.preSpin = me.slipping;
     if (him) {
       if (him.staged) {
         him.throttle = him.rpm < ai.launchRpm ? .7 : 0;
@@ -77,19 +84,22 @@
     const won = him ? st.foul === 'him' || (!st.foul && me.finish !== null && (him.finish === null || me.finish <= him.finish)) : false;
     st.engines.forEach(e => e.stop());
     st.phase = 'over';
+    st.endedAt = performance.now();
     const et = me.finish ? me.finish - st.reaction : null;
     st.done = { won, et };
     if (p.practice) {
-      menu = new SR.ui.Menu({ x: 92, y: 134, w: 136, rowH: 14, items: [
-        { label: 'Treinar de novo', action: () => SR.game.go('race', { practice: true }) },
+      menu = new SR.ui.Menu({ x: 64, y: 138, w: 194, rowH: 24, cols: 2, items: [
+        { label: 'De novo', action: () => SR.game.go('race', { practice: true }) },
         { label: 'Voltar ao mapa', action: () => { SR.state.data.location = 'strip'; SR.state.save(); SR.game.go('map'); } }] });
       return;
     }
     st.done.out = SR.economy.settle(won, { et });
     SR.audio.play(won ? 'win' : 'lose');
     if (won) SR.audio.play('crowd');
-    menu = new SR.ui.Menu({ x: 92, y: 168, w: 136, rowH: 14, items: [{ label: 'Continuar', action: after }] });
+    menu = new SR.ui.Menu({ x: 92, y: 164, w: 136, rowH: 21, items: [{ label: 'Continuar', action: after }] });
   }
+
+  const ready = () => performance.now() - st.endedAt > 500;   // o dedo ainda pode estar no pedal
 
   function after() {
     const d = SR.state.data, out = st.done.out;
@@ -131,7 +141,7 @@
 
     // a câmera acompanha o jogador e abre espaço para quem está na frente
     const gap = him ? (him.x - me.x) * PXM : 0;
-    const want = 26 + Math.max(0, Math.min(150, -gap)) + Math.min(24, me.v * .6);
+    const want = 26 + Math.max(0, Math.min(W * .45, -gap)) + Math.min(24, me.v * .6);
     st.off += (want - st.off) * Math.min(1, dt * 2.5);
     st.cam = me.x * PXM - st.off;
 
@@ -144,35 +154,35 @@
     }
   }
 
-  const tile = (g, img, shift, y) => { const o = -(((Math.round(shift) % img.width) + img.width) % img.width); g.image(img, o, y); g.image(img, o + img.width, y); };
+  const tile = (g, img, shift, y) => { for (let o = -(((Math.round(shift) % img.width) + img.width) % img.width); o < W; o += img.width) g.image(img, o, y); };
 
   function drawTrack(g) {
     const { me, him, cam } = st;
     const front = m => m * PXM + SR.carArt.lengthPx(st.car.model, S) - cam;       // posição na tela da frente do carro
-    g.image(SR.scenes.get('raceSky', 320, 60), 0, 0);
+    g.image(SR.scenes.get('raceSky', 620, 60), 0, 0);
     tile(g, SR.scenes.get('raceCity', 320, 22), cam * .04, 24);
     g.rect(0, 46, W, 30, 'dgreen');
     tile(g, SR.scenes.get('raceStands', 320, 30), cam * .45, 36);
     g.rect(0, 66, W, 1, 'white'); g.rect(0, 71, W, 1, 'gray');
-    for (let i = 0, o = -(((cam * .8) % 24) + 24) % 24; i < 15; i++) g.rect(o + i * 24, 64, 2, 10, 'lgray');
+    for (let i = 0, o = -(((cam * .8) % 24) + 24) % 24; i < 28; i++) g.rect(o + i * 24, 64, 2, 10, 'lgray');
     g.rect(0, 74, W, 3, 'green');
     g.rect(0, 77, W, 55, 'dgray'); g.rect(0, 77, W, 1, 'lgray'); g.rect(0, 129, W, 2, 'lgray');
     // granulado do asfalto vira risco com a velocidade
     const len = 1 + Math.min(26, me.v * .55);
-    for (let i = 0; i < 46; i++) {
-      const x = ((i * 97.3 - cam) % 340 + 340) % 340 - 10;
+    for (let i = 0; i < W / 7; i++) {
+      const x = ((i * 97.3 - cam) % (W + 20) + W + 20) % (W + 20) - 10;
       g.rect(x, 80 + (i * 29) % 47, len, 1, i % 3 ? 'char' : 'gray');
     }
-    for (let i = 0, o = -(((cam % 40) + 40) % 40); i < 10; i++) g.rect(o + i * 40, 102, 22, 1, 'yellow');
+    for (let i = 0, o = -(((cam % 40) + 40) % 40); i < 18; i++) g.rect(o + i * 40, 102, 22, 1, 'yellow');
     // borracha queimada na largada
     const sx = front(0); g.rect(sx - 86, LANE.me - 1, 60, 2, 'char'); g.rect(sx - 86, LANE.opp - 1, 60, 2, 'char');
     g.rect(sx + 3, 78, 2, 51, 'white');
     for (const m of [100, 200, 300]) {
       const x = front(m);
-      if (x > -30 && x < 350) { g.rect(x, 58, 1, 18, 'lgray'); g.rect(x - 10, 52, 21, 11, 'white'); g.box(x - 10, 52, 21, 11, 'black'); g.text(m, x + 1, 54, 'black', { align: 'center' }); }
+      if (x > -30 && x < W + 30) { g.rect(x, 58, 1, 18, 'lgray'); g.rect(x - 10, 52, 21, 11, 'white'); g.box(x - 10, 52, 21, 11, 'black'); g.text(m, x + 1, 54, 'black', { align: 'center' }); }
     }
     const fx = front(R.TRACK);
-    if (fx > -60 && fx < 380) {
+    if (fx > -60 && fx < W + 60) {
       for (let y = 0; y < 17; y++) for (let k = 0; k < 4; k++) g.rect(fx + k * 3, 78 + y * 3, 3, 3, (y + k) & 1 ? 'white' : 'black');
       g.rect(fx + 2, 20, 3, 58, 'lgray'); g.rect(fx - 26, 20, 60, 14, 'red'); g.box(fx - 26, 20, 60, 14, 'white'); g.text('CHEGADA', fx + 4, 24, 'white', { align: 'center' });
     }
@@ -181,7 +191,7 @@
       const dl = SR.carArt.lengthPx(st.car.model, S) - SR.carArt.lengthPx(st.oppCar.model, S);   // alinha pela frente
       const x = him.x * PXM - cam + dl;
       SR.carArt.draw(g, st.oppCar.model, st.oppCar.color, x, LANE.opp, S, { roll: him.x * PXM, pitch: pitch(him) });
-      if (x > 325) { g.poly([[308, 86], [316, 91], [308, 96]], 'yellow'); g.text(Math.round(him.x - me.x) + ' m', 304, 88, 'yellow', { align: 'right', shadow: 'black' }); }
+      if (x > W + 5) { g.poly([[W - 12, 86], [W - 4, 91], [W - 12, 96]], 'yellow'); g.text(Math.round(him.x - me.x) + ' m', W - 16, 88, 'yellow', { align: 'right', shadow: 'black' }); }
       if (x < -110) { g.poly([[12, 86], [4, 91], [12, 96]], 'lime'); g.text(Math.round(me.x - him.x) + ' m', 16, 88, 'lime', { shadow: 'black' }); }
     }
     // semáforo ("árvore de Natal")
@@ -197,10 +207,10 @@
   }
 
   function drawDash(g) {
-    const { me, him, ideal } = st, s = me.s;
+    const { me, him, ideal } = st, s = me.s, dx = Math.round((W - 222) / 2), pw = pedalW();
     g.rect(0, 132, W, 68, 'char'); g.rect(0, 132, W, 2, 'dbrown'); g.rect(0, 134, W, 1, 'tan');
     // conta-giros
-    const cx = 46, cy = 167, max = Math.ceil((s.limit + 300) / 1000) * 1000;
+    const cx = dx + 46, cy = 167, max = Math.ceil((s.limit + 300) / 1000) * 1000;
     const ang = r => (225 - r / max * 270) * Math.PI / 180;
     const pt = (r, q) => [cx + Math.cos(ang(r)) * q, cy - Math.sin(ang(r)) * q];
     g.circle(cx, cy, 32, 'lgray'); g.circle(cx, cy, 30, 'black');
@@ -215,38 +225,62 @@
     g.text('rpm', cx, 184, 'gray', { align: 'center' });
 
     // marcha, luz de troca e velocidade
-    const flash = !me.staged && !me.shifting && !me.finish && me.gear < s.gears.length - 1 && me.rpm > ideal.shiftRpm - 180 && !me.spinning;
-    g.rect(88, 140, 34, 13, flash ? 'red' : 'dred'); g.box(88, 140, 34, 13, 'black'); g.text('TROCA', 105, 143, flash ? 'white' : 'brown', { align: 'center' });
-    g.rect(88, 156, 34, 36, 'black'); g.box(88, 156, 34, 36, 'gray');
-    g.text(me.staged ? 'N' : me.gear + 1, 106, 162, me.shifting ? 'gray' : 'amber', { align: 'center', scale: 3 });
-    g.rect(128, 140, 70, 30, 'black'); g.box(128, 140, 70, 30, 'gray');
-    g.text(Math.round(me.kmh), 172, 148, 'lime', { align: 'right', scale: 2 }); g.text('km/h', 175, 155, 'green');
-    g.rect(128, 173, 70, 19, 'black'); g.box(128, 173, 70, 19, 'gray');
-    g.text(num(me.finish || st.clock, 2) + ' s', 163, 179, 'cyan', { align: 'center' });
-    // pedal
-    g.rect(202, 140, 7, 52, 'black'); g.rect(203, 191 - st.gas * 50, 5, st.gas * 50, 'orange');
+    const flash = !me.staged && !me.shifting && !me.finish && me.gear < s.gears.length - 1 && me.rpm > ideal.shiftRpm - 180 && !me.slipping;
+    g.rect(dx + 88, 140, 34, 13, flash ? 'red' : 'dred'); g.box(dx + 88, 140, 34, 13, 'black'); g.text('TROCA', dx + 105, 143, flash ? 'white' : 'brown', { align: 'center' });
+    g.rect(dx + 88, 156, 34, 36, 'black'); g.box(dx + 88, 156, 34, 36, 'gray');
+    g.text(me.staged ? 'N' : me.gear + 1, dx + 106, 162, me.shifting ? 'gray' : 'amber', { align: 'center', scale: 3 });
+    g.rect(dx + 128, 140, 70, 30, 'black'); g.box(dx + 128, 140, 70, 30, 'gray');
+    g.text(Math.round(me.kmh), dx + 172, 148, 'lime', { align: 'right', scale: 2 }); g.text('km/h', dx + 175, 155, 'green');
+    g.rect(dx + 128, 173, 70, 19, 'black'); g.box(dx + 128, 173, 70, 19, 'gray');
+    g.text(num(me.finish || st.clock, 2) + ' s', dx + 163, 179, 'cyan', { align: 'center' });
+    g.rect(dx + 202, 140, 7, 52, 'black'); g.rect(dx + 203, 191 - st.gas * 50, 5, st.gas * 50, 'orange');
 
-    // progresso na pista
-    g.text(him ? st.opp.name : 'Treino livre', 216, 139, 'white');
-    g.rect(216, 156, 96, 1, 'gray'); g.rect(216, 164, 96, 1, 'gray');
-    for (let i = 0; i < 4; i++) g.rect(311, 152 + i * 4, 2, 2, i & 1 ? 'white' : 'lgray');
-    const bar = (r, y, c) => g.rect(214 + Math.min(1, r.x / R.TRACK) * 94, y, 6, 4, SR.gfx.PAINT[c][1]);
-    if (him) bar(him, 153, st.oppCar.color);
-    bar(me, 161, st.car.color);
-    const key = document.body.classList.contains('touch') ? 'azul' : 'espaço';
-    const tip = me.staged ? (st.phase === 'go' ? 'SOLTE! (' + key + ')' : 'Giro no verde...') : me.spinning ? 'Patinando! Alivie' : st.p.practice ? 'Aposta: nada' : st.p.bet.pink ? 'Vale o carro!' : 'Vale ' + SR.ui.fmt(st.p.bet.cash);
-    g.text(tip, 216, 172, me.spinning ? 'orange' : 'yellow');
-    g.text(me.staged ? 'Acelere aos toques' : 'Marcha: ' + key, 216, 184, 'gray');
+    // pedais: a tecla no computador, o toque no celular
+    const held = SR.game.held, key = k => SR.touch ? '' : k;
+    const pedal = (x, y, h, label, sub, tone, on) => {
+      const [face, light, dark] = tone;
+      g.rect(x, y, pw, h, on ? light : face);
+      g.rect(x, y, pw, 1, on ? dark : light); g.rect(x, y, 1, h, on ? dark : light);
+      g.rect(x, y + h - 1, pw, 1, on ? light : dark); g.rect(x + pw - 1, y, 1, h, on ? light : dark);
+      const ty = y + (h >> 1) - (sub ? 9 : 4);
+      g.text(label, x + pw / 2, ty, 'white', { align: 'center' });
+      if (sub) g.text(sub, x + pw / 2, ty + 11, 'cream', { align: 'center' });
+    };
+    pedal(3, 138, 29, me.staged ? 'SOLTAR' : 'MARCHA +', key('espaço'), ['blue', 'sky', 'navy'], held.clutch);
+    pedal(3, 169, 28, 'MARCHA -', key('baixo'), ['dgray', 'gray', 'black'], held.down);
+    pedal(W - pw - 3, 138, 59, 'ACELERA', key('cima'), ['red', 'pink', 'dred'], held.gas);
+  }
+
+  const pedalW = () => Math.min(100, Math.floor((W - 222) / 2) + 8);
+
+  /* Faixa do alto: sair, posição dos carros na pista e avisos. */
+  function drawHud(g) {
+    const { me, him } = st;
+    g.rect(3, 3, 32, 15, 'char'); g.box(3, 3, 32, 15, 'gray'); g.text('SAIR', 19, 7, 'white', { align: 'center' });
+    const name = him ? st.opp.name : 'Treino livre', x0 = 42, x1 = W - 12 - SR.gfx.textWidth(name) - 8;
+    g.text(name, W - 5, 7, 'white', { align: 'right', shadow: 'black' });
+    g.rect(x0, 7, x1 - x0, 1, 'gray'); g.rect(x0, 14, x1 - x0, 1, 'gray');
+    for (let i = 0; i < 6; i++) g.rect(x1 + (i & 1) * 2, 4 + i * 2, 2, 2, 'white');
+    const bar = (r, y, c) => g.rect(x0 + Math.min(1, r.x / R.TRACK) * (x1 - x0 - 6), y, 6, 4, SR.gfx.PAINT[c][1]);
+    if (him) bar(him, 4, st.oppCar.color);
+    bar(me, 11, st.car.color);
+    if (st.msgT > 0) return g.text(st.msg, W / 2, 21, 'yellow', { align: 'center', shadow: 'black', scale: SR.gfx.textWidth(st.msg) < 140 ? 2 : 1 });
+    const tip = me.staged ? (st.phase === 'go' ? 'SOLTE A EMBREAGEM!' : 'Acelere aos toques: giro no verde') : me.finish ? '' : me.spinning ? 'Patinando! Alivie um instante' : '';
+    if (tip) g.text(tip, W / 2, 23, me.spinning ? 'orange' : 'cream', { align: 'center', shadow: 'black' });
   }
 
   function drawResult(g) {
     const { me, him, done, opp } = st;
-    g.shade(0, 0, 320, 200);
+    g.shade(0, 0, W, 200);
+    const ox = W - 320 >> 1;
+    menu.place(ox + menu.x0, menu.y, menu.w);
+    g.ctx.save(); g.ctx.translate(ox, 0);
     if (!him) {
       g.panel(60, 40, 200, 126); g.rect(62, 42, 196, 13, 'dred'); g.text('TREINO', 160, 45, 'yellow', { align: 'center' });
       if (st.foul) g.text('Queimou a largada.', 160, 90, 'white', { align: 'center' });
       else if (!me.finish) g.text('Não completou.', 160, 90, 'white', { align: 'center' });
       else [['Reação', num(st.reaction, 2) + ' s'], ['402 metros', num(done.et, 2) + ' s'], ['Ideal do carro', num(st.ideal.et, 2) + ' s'], ['Velocidade na chegada', num(me.trap, 0) + ' km/h'], ['Giro na largada', num(st.launchRpm, 0) + ' rpm']].forEach(([a, b], i) => { g.text(a, 72, 64 + i * 14, 'cyan'); g.text(b, 248, 64 + i * 14, 'white', { align: 'right' }); });
+      g.ctx.restore();
       menu.draw(g);
       return;
     }
@@ -256,7 +290,7 @@
     g.text(done.won ? 'VITÓRIA' : 'DERROTA', 160, 19, done.won ? 'yellow' : 'white', { align: 'center', scale: 2, shadow: 'black' });
     SR.portraits.draw(g, opp, 26, 44);
     g.paragraph('"' + (done.won ? opp.lose : opp.win) + '"', 92, 44, 204, 'cream');
-    g.text('Você', 208, 80, 'amber', { align: 'right' }); g.text(opp.name.split(' ')[0] === 'Dr.' ? 'Otávio' : opp.name.split(' ')[0], 292, 80, 'amber', { align: 'right' });
+    g.text(SR.state.data.name, 208, 80, 'amber', { align: 'right' }); g.text(opp.name.split(' ')[/^(Dr\.|Dona|O|Sargento)$/.test(opp.name.split(' ')[0]) ? 1 : 0], 292, 80, 'amber', { align: 'right' });
     const v = (x, d, u) => x === null || x === undefined ? '-' : num(x, d) + u;
     [['Reação', v(st.foul ? null : st.reaction, 2, ' s'), v(st.foul || him.staged ? null : st.ai.reaction, 2, ' s')],
       ['402 metros', v(done.et, 2, ' s'), v(him.finish ? him.finish - st.ai.reaction : null, 2, ' s')],
@@ -266,24 +300,32 @@
     if (st.foul) g.text(st.foul === 'me' ? 'Você queimou a largada.' : st.foul === 'him' ? 'O adversário queimou a largada.' : 'Você desistiu.', 160, 128, 'pink', { align: 'center' });
     g.text(o.pink ? (o.won ? 'Ganhou o ' : 'Perdeu o ') + SR.opponents.carName(o.car) : (o.won ? 'Ganhou ' : 'Perdeu ') + SR.ui.fmt(o.cash), 160, 140, o.won ? 'lime' : 'pink', { align: 'center' });
     g.text(`Reputação ${o.rep >= 0 ? '+' : ''}${o.rep}   (${SR.state.data.rep}, ${SR.state.rank()})`, 160, 153, 'white', { align: 'center' });
+    g.ctx.restore();
     menu.draw(g);
   }
 
   SR.game.screens.race = {
-    touch: 'race',
-    get menu() { return menu; },
+    get menu() { return st.done && ready() ? menu : null; },
+    get racing() { return !st.done; },
+    /* tela dividida: direita acelera, esquerda solta a embreagem e sobe marcha */
+    zone(x, y) {
+      if (st.done) return null;
+      if (x < 44 && y < 26) return 'back';
+      if (x >= W / 2) return 'gas';
+      return y >= 168 && x < pedalW() + 10 ? 'down' : 'clutch';
+    },
     get debug() { return st; },
     enter(p) { SR.audio.music.stop(); start(p); },
     exit() { st.engines.forEach(e => e.stop()); },
-    update(dt, paused) { const was = st.done; update(dt, paused); if (st.done && !was) document.body.dataset.mode = 'menu'; },
+    update,
     key(k) {
-      if (st.done) { menu.key(k === 'clutch' ? 'ok' : k === 'gas' ? 'up' : k); return; }
+      if (st.done) { if (ready()) menu.key(k === 'clutch' ? 'ok' : k === 'gas' ? 'up' : k); return; }
       if (k === 'clutch' || k === 'ok') clutch();
-      else if (k === 'down') { if (st.me.shift(-1)) SR.audio.play('shift'); } else if (k === 'back') quit();
+      else if (k === 'down') downshift(); else if (k === 'back') quit();
     },
     draw(g) {
-      drawTrack(g); drawDash(g);
-      if (st.msgT > 0) g.text(st.msg, 160, 10, 'yellow', { align: 'center', shadow: 'black', scale: SR.gfx.textWidth(st.msg) < 120 ? 2 : 1 });
+      W = SR.view.w;
+      drawTrack(g); drawDash(g); drawHud(g);
       if (st.done) drawResult(g);
     }
   };

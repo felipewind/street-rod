@@ -10,14 +10,14 @@
   function main(sel) {
     bet = null;
     const snub = O.snubs(opp), lim = O.cashLimits(opp);
-    menu = new SR.ui.Menu({ x: 74, y: 140, w: 240, rowH: 14, sel: sel || 0, items: [
-      { label: 'Racha valendo dinheiro', action: () => {
+    menu = new SR.ui.Menu({ x: 74, y: 137, w: 244, rowH: 31, cols: 2, sel: sel || 0, items: [
+      { label: 'Apostar dinheiro', action: () => {
         if (snub) return say(`Quem é você mesmo? Volte quando for alguém. (reputação ${opp.rep}, você tem ${SR.state.data.rep})`);
         if (lim.broke) return say('Hoje estou sem um tostão. Me procura outro dia.');
         if (lim.poor) return say(`Aqui é de ${fmt(lim.min)} para cima. Junta um troco e volta.`);
         bet = { value: lim.min, lim }; negotiate();
       } },
-      { label: 'Racha valendo o documento', action: () => {
+      { label: 'Apostar o carro', action: () => {
         if (snub) return say('Você ainda nem tem nome na rua e quer meu carro? Boa piada.');
         const no = O.pinkRefusal(opp, SR.state.car());
         if (no) return say(no);
@@ -31,7 +31,7 @@
 
   function negotiate() {
     const accept = { label: '', action: () => race({ cash: bet.value, pink: false }) };
-    menu = new SR.ui.Menu({ x: 74, y: 154, w: 240, rowH: 14, items: [accept, { label: 'Pensando bem...', sound: 'back', action: () => main() }] });
+    menu = new SR.ui.Menu({ x: 74, y: 170, w: 244, rowH: 28, cols: 2, items: [accept, { label: 'Pensando bem...', sound: 'back', action: () => main() }] });
     const refresh = () => {
       accept.label = `Fechado, ${fmt(bet.value)}`;
       const f = (bet.value - opp.bet[0]) / (opp.bet[1] - opp.bet[0]);
@@ -56,7 +56,7 @@
     enter(p) {
       opp = O.get(p.opp);
       const s = O.status(opp);
-      const again = s.beaten > s.lostTo ? 'Você de novo? Vim buscar minha revanche.' : s.lostTo ? 'Voltou para perder mais um pouco?' : opp.hi;
+      const again = s.beaten > s.lostTo ? `${SR.state.data.name}! Eu estava esperando minha revanche.` : s.lostTo ? `${SR.state.data.name} voltou para perder mais um pouco?` : opp.hi;
       main();
       say(O.snubs(opp) ? opp.hi + ' ...espera, eu te conheço?' : again);
     },
@@ -65,30 +65,31 @@
       if (bet && (k === 'left' || k === 'right')) bet.add(k === 'right' ? 1 : -1);
       else if (k === 'back') { if (bet) { SR.audio.play('back'); main(); } else bye(); } else menu.key(k);
     },
-    tap(x, y) { if (bet && y >= 134 && y < 153) { if (x > 78 && x < 130) bet.add(-1); if (x > 250) bet.add(1); } },
+    tap(x, y) { if (bet && y >= 132 && y < 168) { if (x > 72 && x < 150) bet.add(-1); if (x > SR.view.w - 80) bet.add(1); } },
     draw(g) {
       g.image(SR.scenes.get('drivein'), 0, 0);
-      g.shade(0, 24, 320, 128);
+      const W = SR.view.w, mid = (74 + W) / 2;
+      g.shade(0, 24, W, 128);
       const s = O.status(opp);
-      if (s.car) SR.carArt.draw(g, s.car.model, s.car.color, 312 - SR.carArt.lengthPx(s.car.model, .34), 128, .34);
+      if (s.car) SR.carArt.draw(g, s.car.model, s.car.color, W - 8 - SR.carArt.lengthPx(s.car.model, .34), 128, .34);
       // balão
-      const lines = SR.gfx.wrap(line, 216), h = lines.length * 11 + 9;
-      g.rect(84, 28, 230, h, 'cream'); g.box(84, 28, 230, h, 'black'); g.poly([[84, 38], [74, 44], [84, 46]], 'cream');
+      const lines = SR.gfx.wrap(line, W - 104), h = lines.length * 11 + 9;
+      g.rect(84, 28, W - 90, h, 'cream'); g.box(84, 28, W - 90, h, 'black'); g.poly([[84, 38], [74, 44], [84, 46]], 'cream');
       let left = Math.floor(shown);
       lines.forEach((l, i) => { g.text(l.slice(0, Math.max(0, left)), 91, 34 + i * 11, 'black'); left -= l.length; });
       SR.portraits.draw(g, opp, 9, 33);
-      g.rect(0, 132, 320, 68, 'navy'); g.rect(0, 132, 320, 1, 'amber'); g.rect(70, 136, 1, 60, 'blue');
+      g.rect(0, 132, W, 68, 'navy'); g.rect(0, 132, W, 1, 'amber'); g.rect(70, 136, 1, 60, 'blue');
       const nm = opp.name.split(' ');
       g.text(nm[0], 35, 137, 'yellow', { align: 'center' }); g.text(nm.slice(1).join(' '), 35, 147, 'yellow', { align: 'center' });
       g.text(`${opp.record[0] + s.lostTo} V  ${opp.record[1] + s.beaten} D`, 35, 160, 'white', { align: 'center' });
       g.text('Contra você', 35, 173, 'gray', { align: 'center' }); g.text(`${s.lostTo} V  ${s.beaten} D`, 35, 184, 'gray', { align: 'center' });
       if (bet) {
-        g.rect(78, 137, 236, 15, 'black');
-        g.text('<  menos', 84, 141, bet.value > bet.lim.min ? 'white' : 'dgray'); g.text('mais  >', 308, 141, bet.value < bet.lim.max ? 'white' : 'dgray', { align: 'right' });
-        g.text(fmt(bet.value), 196, 141, 'lime', { align: 'center' });
-        g.text(`Limite: ${fmt(bet.lim.max)}. Setas ou toque mudam o valor.`, 196, 186, 'gray', { align: 'center' });
+        const btn = (x, sign, on) => { g.rect(x, 136, 74, 30, on ? 'dgreen' : 'char'); g.box(x, 136, 74, 30, on ? 'green' : 'dgray'); g.text(sign, x + 38, 145, on ? 'white' : 'gray', { align: 'center', scale: 2 }); };
+        btn(74, '-', bet.value > bet.lim.min); btn(W - 78, '+', bet.value < bet.lim.max);
+        g.text(fmt(bet.value), mid, 138, 'lime', { align: 'center', scale: 2 });
+        g.text('até ' + fmt(bet.lim.max), mid, 157, 'gray', { align: 'center' });
       }
-      menu.draw(g);
+      menu.place(74, menu.y, W - 76).draw(g);
       SR.ui.statusBar(g, 'DRIVE-IN BIG LU');
     }
   };
