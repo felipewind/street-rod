@@ -117,38 +117,7 @@
       for (let i = 0; i < 9; i++) g.rect(L + rnd() * W, 124 + rnd() * 26, 5, 1, 'black');
     },
 
-    map(g, L, W) {
-      g.rect(L, 24, W, 176, 'dgreen');
-      for (let i = 0; i < 900; i++) g.rect(L + rnd() * W, 24 + rnd() * 176, 2, 1, rnd() < .5 ? 'green' : '#164c30');
-      const road = (x, y, w, h) => { g.rect(x - 2, y - 2, w + 4, h + 4, 'tan'); };
-      const tar = (x, y, w, h) => { g.rect(x, y, w, h, 'dgray'); };
-      const R = [[L, 104, W, 14], [56, 72, 12, 40], [156, 72, 12, 40], [256, 72, 12, 40], [96, 110, 12, 36], [216, 110, 12, 36]];
-      R.forEach(r => road(...r)); R.forEach(r => tar(...r));
-      for (let x = L + 4; x < L + W; x += 14) g.rect(x, 110, 7, 1, 'yellow');
-      // riacho
-      g.poly([[300, 24], [L + W, 24], [L + W, 92], [320, 70], [308, 58]], 'blue'); g.line(304, 34, 318, 60, 'sky');
-      for (let i = 0; i < 44; i++) {
-        const x = L + 6 + rnd() * (W - 15), y = 32 + rnd() * 150;
-        if ((y > 60 && y < 160) || (x > 296 && y < 98) || (y < 74 && [62, 162, 262].some(c => Math.abs(x - c) < 46)) || (y > 124 && [102, 222].some(c => Math.abs(x - c) < 62))) continue;
-        g.circle(x + 1, y + 2, 4, 'black'); g.circle(x, y, 4, 'dgreen'); g.circle(x - 1, y - 1, 2, 'green');
-      }
-      const house = (x, y, w, h, roof, dark, wall) => {
-        g.shade(x + 3, y + 5, w, h); g.poly([[x, y + h * .55], [x + w * .12, y], [x + w * .88, y], [x + w, y + h * .55]], roof);
-        for (let i = 4; i < h * .55; i += 4) g.rect(x + 3, y + i, w - 6, 1, dark);
-        g.rect(x + 2, y + h * .55, w - 4, h * .45, wall); g.rect(x + 2, y + h * .55, w - 4, 1, 'black');
-      };
-      house(40, 40, 44, 32, 'red', 'dred', 'cream'); g.rect(46, 60, 20, 12, 'brown'); g.rect(46, 63, 20, 1, 'dbrown'); g.rect(46, 67, 20, 1, 'dbrown'); g.rect(72, 61, 7, 6, 'night');
-      house(136, 38, 52, 34, 'amber', 'orange', 'cream'); g.rect(142, 59, 40, 7, 'cyan'); g.rect(140, 57, 44, 2, 'red'); g.circle(162, 40, 5, 'yellow'); g.circle(162, 40, 3, 'red');
-      house(236, 40, 52, 32, 'lgray', 'gray', 'gray'); g.rect(241, 60, 18, 12, 'black'); g.rect(263, 60, 18, 12, 'black');
-      // pista
-      g.rect(34, 148, 136, 20, 'tan'); g.rect(36, 150, 132, 16, 'char'); g.rect(36, 157, 132, 1, 'white');
-      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.rect(156 + j * 2, 150 + i * 2, 2, 2, (i + j) & 1 ? 'white' : 'black');
-      for (let i = 0; i < 40; i++) g.rect(40 + i * 3, 142 + (i % 2) * 2, 2, 2, ['red', 'yellow', 'cyan', 'white'][i % 4]);
-      // usados
-      g.rect(186, 146, 74, 24, 'gray'); g.box(186, 146, 74, 24, 'white');
-      ['red', 'blue', 'yellow', 'white', 'green'].forEach((c, i) => { g.rect(192 + i * 13, 156, 8, 11, c); g.rect(193 + i * 13, 159, 6, 5, 'night'); });
-      for (let i = 0; i < 18; i++) g.rect(188 + i * 4, 148 + (i % 2), 3, 2, i % 2 ? 'red' : 'yellow');
-    },
+    map(g, L, W) { SR.city.paint(g, L, W); },
 
     /* camadas da pista: tiles repetíveis */
     raceSky(g) { g.gradient(0, 0, 620, 60, ['black', 'navy', 'night', 'purple', 'magenta']); stars(g, 620, 34, 95); g.circle(262, 14, 7, 'cream'); g.circle(259, 12, 2, 'tan'); g.circle(264, 17, 1, 'tan'); },
