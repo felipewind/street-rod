@@ -14,7 +14,7 @@
     },
     save: state => write(SAVE, state),
     clear() { try { localStorage.removeItem(SAVE); } catch (e) { /* sem armazenamento */ } },
-    loadConfig: () => Object.assign({ music: 5, sfx: 7, mute: false }, read(CONFIG)),
+    loadConfig: () => Object.assign({ music: 5, sfx: 7, mute: false, level: 0 }, read(CONFIG)),
     saveConfig: c => write(CONFIG, c)
   };
 })(window.SR = window.SR || {});

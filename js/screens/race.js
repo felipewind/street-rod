@@ -11,7 +11,7 @@
     const car = SR.state.car(), me = new R.Racer(R.spec(car)), m = R.measure(car);
     st = {
       p, car, me, ideal: m, phase: 'stage', t: 0, clock: 0, acc: 0, lamp: 0, hold: 1.8 + Math.random() * 1.6,
-      gas: 0, cam: 0, off: 0, smoke: [], msg: '', msgT: 0, reaction: null, foul: null, done: null
+      gas: 0, cam: 0, off: 0, smoke: [], msg: '', msgT: 0, reaction: null, auto: -9, foul: null, done: null
     };
     menu = null;
     st.engines = [new SR.audio.Engine(me.s.cyl, .5)];
@@ -31,11 +31,13 @@
     const me = st.me;
     if (me.staged) {
       if (st.phase === 'stage' && !st.lamp) return note('Espere o semáforo');
-      if (st.phase === 'stage') return foul('me');
+      if (st.phase === 'stage') return R.level().help ? note('Calma! Espere o VERDE') : foul('me');
       me.launch();
       st.reaction = st.clock;
       note(st.clock < .25 ? 'LARGADA PERFEITA!' : st.clock < .45 ? 'Boa largada' : 'Largou tarde');
       st.launchRpm = me.rpm;
+    } else if (st.clock - st.auto < .7) {
+      return;                       // o toque chegou logo depois da troca automática
     } else if (me.shift(1)) {
       SR.audio.play('shift');
       const d = st.preRpm - st.ideal.shiftRpm;
@@ -63,6 +65,11 @@
     st.gas += Math.max(-dt * 3.5, Math.min(dt * 6, want - st.gas));
     me.throttle = me.finish ? 0 : st.gas;
     me.brakes = !!me.finish;
+    // no nível Fácil, quem esquece da marcha não fica preso no corte de giro
+    if (R.level().help && !me.staged && !me.shifting && !me.finish && (!me.slipping || me.v > 14) && me.rpm > me.s.red - 60) {
+      st.late = (st.late || 0) + dt;
+      if (st.late > .35 && me.shift(1)) { st.late = 0; st.auto = st.clock; SR.audio.play('shift'); note('Marcha automática', .9); }
+    } else st.late = 0;
     st.preRpm = me.rpm; st.preSpin = me.slipping;
     if (him) {
       if (him.staged) {
@@ -228,7 +235,7 @@
     const flash = !me.staged && !me.shifting && !me.finish && me.gear < s.gears.length - 1 && me.rpm > ideal.shiftRpm - 180 && !me.slipping;
     g.rect(dx + 88, 140, 34, 13, flash ? 'red' : 'dred'); g.box(dx + 88, 140, 34, 13, 'black'); g.text('TROCA', dx + 105, 143, flash ? 'white' : 'brown', { align: 'center' });
     g.rect(dx + 88, 156, 34, 36, 'black'); g.box(dx + 88, 156, 34, 36, 'gray');
-    g.text(me.staged ? 'N' : me.gear + 1, dx + 106, 162, me.shifting ? 'gray' : 'amber', { align: 'center', scale: 3 });
+    g.text(me.gear + 1, dx + 106, 162, me.shifting ? 'gray' : 'amber', { align: 'center', scale: 3 });
     g.rect(dx + 128, 140, 70, 30, 'black'); g.box(dx + 128, 140, 70, 30, 'gray');
     g.text(Math.round(me.kmh), dx + 172, 148, 'lime', { align: 'right', scale: 2 }); g.text('km/h', dx + 175, 155, 'green');
     g.rect(dx + 128, 173, 70, 19, 'black'); g.box(dx + 128, 173, 70, 19, 'gray');
@@ -246,9 +253,9 @@
       g.text(label, x + pw / 2, ty, 'white', { align: 'center' });
       if (sub) g.text(sub, x + pw / 2, ty + 11, 'cream', { align: 'center' });
     };
-    pedal(3, 138, 29, me.staged ? 'SOLTAR' : 'MARCHA +', key('espaço'), ['blue', 'sky', 'navy'], held.clutch);
+    pedal(3, 138, 29, me.staged ? 'ARRANCAR' : 'MARCHA +', key('espaço'), ['blue', 'sky', 'navy'], held.clutch);
     pedal(3, 169, 28, 'MARCHA -', key('baixo'), ['dgray', 'gray', 'black'], held.down);
-    pedal(W - pw - 3, 138, 59, 'ACELERA', key('cima'), ['red', 'pink', 'dred'], held.gas);
+    pedal(W - pw - 3, 138, 59, 'ACELERAR', key('cima'), ['red', 'pink', 'dred'], held.gas);
   }
 
   const pedalW = () => Math.min(100, Math.floor((W - 222) / 2) + 8);
@@ -265,8 +272,8 @@
     if (him) bar(him, 4, st.oppCar.color);
     bar(me, 11, st.car.color);
     if (st.msgT > 0) return g.text(st.msg, W / 2, 21, 'yellow', { align: 'center', shadow: 'black', scale: SR.gfx.textWidth(st.msg) < 140 ? 2 : 1 });
-    const tip = me.staged ? (st.phase === 'go' ? 'SOLTE A EMBREAGEM!' : 'Acelere aos toques: giro no verde') : me.finish ? '' : me.spinning ? 'Patinando! Alivie um instante' : '';
-    if (tip) g.text(tip, W / 2, 23, me.spinning ? 'orange' : 'cream', { align: 'center', shadow: 'black' });
+    const tip = me.staged ? (st.phase === 'go' ? 'VERDE! ARRANQUE!' : 'Acelere e espere o sinal verde') : me.finish ? '' : me.spinning ? 'Patinando! Alivie um instante' : '';
+    if (tip) g.text(tip, W / 2, 23, me.spinning ? 'orange' : 'cream', { align: 'center', shadow: 'black', scale: me.staged && st.phase === 'go' ? 2 : 1 });
   }
 
   function drawResult(g) {
@@ -307,7 +314,7 @@
   SR.game.screens.race = {
     get menu() { return st.done && ready() ? menu : null; },
     get racing() { return !st.done; },
-    /* tela dividida: direita acelera, esquerda solta a embreagem e sobe marcha */
+    /* tela dividida: direita acelera, esquerda arranca e sobe marcha */
     zone(x, y) {
       if (st.done) return null;
       if (x < 44 && y < 26) return 'back';

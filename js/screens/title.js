@@ -22,8 +22,8 @@
 
   const HELP = [
     ['COMO JOGAR', 'Você tem um carro velho e pouco dinheiro. Vá ao drive-in, converse com os pilotos e combine um racha. Quem vence leva a aposta. Com alguma intimidade, dá para apostar o documento do carro.'],
-    ['NA LARGADA', 'Dê toques no acelerador (seta para cima ou lado direito da tela) para manter o giro na faixa verde. No VERDE do semáforo, solte a embreagem (espaço ou lado esquerdo da tela). Antes disso é queimada. Giro demais patina, de menos afoga.'],
-    ['NA PISTA', 'Continue acelerando. Quando a luz TROCA acender, use o mesmo comando para subir a marcha. Trocou cedo demais? Volte com seta para baixo ou o pedal MARCHA -. Se o pneu patinar, alivie o acelerador um instante. Esc desiste.']
+    ['NA LARGADA', 'Dê toques no acelerador (seta para cima ou lado direito da tela) para manter o giro na faixa verde. No VERDE do semáforo, toque em ARRANCAR (espaço ou lado esquerdo da tela). Antes disso é queimada. Giro demais patina, de menos afoga.'],
+    ['NA PISTA', 'Continue acelerando. Quando a luz TROCA acender, use o mesmo comando para subir a marcha. Trocou cedo demais? Volte com seta para baixo ou o pedal MARCHA -. No nível Fácil, o carro troca sozinho se você esquecer. O nível fica no botão Opções.']
   ];
   const help = i => SR.ui.dialog({
     title: HELP[i][0], text: HELP[i][1],
@@ -42,7 +42,7 @@
         { label: 'Continuar', off: !has, action: () => { SR.pwa.auto(); SR.state.load(); SR.game.go('garage', { resumed: true }); } },
         { label: 'Nova partida', action: () => has ? SR.ui.confirm('Isto apaga a partida salva. Começar do zero?', 'Começar de novo', start, 'NOVA PARTIDA') : start() },
         { label: 'Como jogar', action: SR.showHelp },
-        { label: 'Som', action: SR.ui.soundDialog },
+        { label: 'Opções', action: SR.ui.optionsDialog },
         { label: 'Atualizar', action: SR.pwa.update }
       ].concat(SR.pwa.menuItem() || []) });
       SR.pwa.check();

@@ -85,19 +85,21 @@
     SR.game.openModal(m);
   }
 
-  function soundDialog() {
+  function optionsDialog() {
     const c = SR.audio.cfg;
     const items = () => [
+      { label: 'Dificuldade: ' + SR.racing.level().name, k: 'level' },
       { label: 'Música   ' + (c.music || 'desligada'), k: 'music' },
       { label: 'Efeitos   ' + (c.sfx || 'desligados'), k: 'sfx' },
       { label: 'Áudio: ' + (c.mute ? 'mudo' : 'ligado'), k: 'mute' },
       { label: 'Pronto', k: null }
     ];
-    const menu = new Menu({ x: 0, y: 58, w: 188, rowH: 26, items: items() });
+    const menu = new Menu({ x: 0, y: 46, w: 188, rowH: 26, items: items() });
     const change = d => {
       const k = menu.items[menu.sel].k;
       if (!k) return;
-      if (k === 'mute') SR.audio.change('mute', !c.mute);
+      if (k === 'level') SR.audio.change(k, (c.level + (d || 1) + 3) % 3);
+      else if (k === 'mute') SR.audio.change('mute', !c.mute);
       else SR.audio.change(k, d === 0 ? (c[k] >= 10 ? 0 : c[k] + 1) : c[k] + d);
       menu.items = items();
       SR.audio.play('move');
@@ -119,10 +121,10 @@
         const x = (SR.view.w - 204) >> 1;
         menu.x = x + 8;
         g.shade(0, 0, SR.view.w, 200);
-        g.panel(x, 38, 204, 128);
-        g.rect(x + 2, 40, 200, 13, 'dred'); g.text('SOM', x + 102, 43, 'yellow', { align: 'center' });
+        g.panel(x, 26, 204, 154);
+        g.rect(x + 2, 28, 200, 13, 'dred'); g.text('OPÇÕES', x + 102, 31, 'yellow', { align: 'center' });
         menu.draw(g);
-        ['music', 'sfx'].forEach((k, r) => { for (let i = 0; i < 10; i++) g.rect(x + 114 + i * 8, 66 + r * 26, 6, 10, i < c[k] ? 'amber' : 'dgray'); });
+        ['music', 'sfx'].forEach((k, r) => { for (let i = 0; i < 10; i++) g.rect(x + 114 + i * 8, 80 + r * 26, 6, 10, i < c[k] ? 'amber' : 'dgray'); });
       },
       key(k) {
         if (k === 'left') change(-1); else if (k === 'right') change(1);
@@ -198,7 +200,7 @@
   }
 
   SR.ui = {
-    Menu, dialog, soundDialog, nameDialog, statusBar, fmt,
+    Menu, dialog, optionsDialog, nameDialog, statusBar, fmt,
     message: (text, then, title) => dialog({ text, title, items: [{ label: 'Continuar', action: then || (() => {}) }] }),
     confirm: (text, yes, then, title) => dialog({ text, title, sel: 1, items: [{ label: yes, action: then }, { label: 'Cancelar', action: () => {}, sound: 'back' }] })
   };

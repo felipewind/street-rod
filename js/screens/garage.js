@@ -18,7 +18,7 @@
     items.push(
       { label: 'Fazer bico', action: () => { const msg = SR.economy.work(); SR.audio.play('cash'); build(menu.sel); SR.ui.message(msg, null, 'FIM DE EXPEDIENTE'); } },
       { label: 'Histórico', action: () => { sheet = 'history'; } },
-      { label: 'Som', action: SR.ui.soundDialog },
+      { label: 'Opções', action: SR.ui.optionsDialog },
       { label: 'Ajuda', action: SR.showHelp },
       { label: 'Salvar, sair', action: () => {
         const ok = SR.state.save();

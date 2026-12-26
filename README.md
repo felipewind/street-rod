@@ -13,13 +13,16 @@ servidor.
 | --- | --- | --- |
 | Navegar e confirmar | setas, Enter, Esc (ou mouse) | toque direto nos carros, lugares e opções |
 | Acelerar | seta para cima (segurar) | lado direito da tela |
-| Soltar a embreagem na largada e subir marcha | espaço ou seta para a direita | lado esquerdo da tela |
+| Arrancar no sinal verde e subir marcha | espaço ou seta para a direita | lado esquerdo da tela |
 | Reduzir marcha | seta para baixo ou para a esquerda | pedal MARCHA -, no canto esquerdo |
 | Voltar | Esc | VOLTAR, no canto de cima, ou o voltar do celular |
-| Silenciar | M | menu Som |
+| Silenciar | M | botão Opções |
 
-Na largada, mantenha o giro na faixa verde do conta-giros e solte a embreagem
+Na largada, mantenha o giro na faixa verde do conta-giros e arranque
 quando o semáforo abrir. Depois, troque de marcha quando a luz TROCA acender.
+Há três níveis de dificuldade (Fácil, Normal e Difícil), no botão Opções.
+No Fácil, o carro sobe a marcha sozinho se você esquecer e tocar antes do
+verde não queima a largada.
 A pista, no mapa, permite treinar sem apostar.
 
 A aposta sai do bolso na largada: fechar o jogo no meio do racha vale como

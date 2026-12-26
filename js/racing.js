@@ -55,7 +55,9 @@
       const s = this.s, k = this.ratio(), R = s.radius, wWheel = this.v / R * k, thr = this.throttle;
       let F = 0, mass = s.kg + 75;
       const brake = s.tMax * (.08 + .22 * this.rpm / s.red) * (1 - thr);
-      const te = torque(s, this.rpm) * thr - brake;
+      // acoplado e além do limite, o corte de giro tira a força
+      const cut = !this.staged && !this.slipping && this.shiftT <= 0 && wWheel * RPM > s.limit;
+      const te = (cut ? 0 : torque(s, this.rpm) * thr) - brake;
       this.spinning = false;
 
       if (this.staged) {
@@ -139,21 +141,31 @@
     if (!r.shifting && r.slipping && r.rpm > r.s.limit - 100 && r.v > 9) r.shift(1);
   }
 
+  /* Níveis de dificuldade. pace: quanto os adversários aceleram; rise:
+     quanto os mais fortes escapam desse alívio; late: atraso extra na largada
+     deles; help: o carro sobe a marcha sozinho no fim do giro e tocar antes do verde só avisa, sem queimar a largada. */
+  const LEVELS = [
+    { name: 'Fácil', pace: .85, rise: .1, late: .18, help: true },
+    { name: 'Normal', pace: .95, late: .06, help: false },
+    { name: 'Difícil', pace: 1, late: 0, help: false }
+  ];
+  const level = () => LEVELS[SR.audio.cfg.level] || LEVELS[0];
+
   const gauss = rnd => (rnd() + rnd() + rnd() - 1.5) / .75;
 
   /* Decide como o adversário vai guiar nesta corrida. */
   function makeAI(opp, car, rnd) {
     rnd = rnd || Math.random;
-    const m = measure(car), miss = 1 - opp.skill, s = spec(car);
+    const L = level(), m = measure(car), miss = 1 - opp.skill, s = spec(car);
     return {
       foul: rnd() < .015 + .05 * opp.aggr * miss,
-      reaction: Math.max(.09, .17 + .70 * miss + gauss(rnd) * (.05 + .12 * miss)),
+      reaction: L.late + Math.max(.09, .17 + .70 * miss + gauss(rnd) * (.05 + .12 * miss)),
       launchRpm: Math.max(1000, Math.min(s.red, m.launchRpm + gauss(rnd) * 1300 * miss + 700 * miss * (opp.aggr - .4))),
       shiftRpm: m.shiftRpm,
       err: s.gears.map(() => Math.min(s.limit - 40 - m.shiftRpm, gauss(rnd) * 600 * miss - 1100 * miss)),
-      ease: opp.skill, thr: 1, push: opp.push
+      ease: opp.skill, thr: 1, push: opp.push * (L.pace + (L.rise || 0) * opp.skill)
     };
   }
 
-  SR.racing = { DT, TRACK, IDLE, Racer, spec, torque, measure, makeAI, drive };
+  SR.racing = { DT, TRACK, IDLE, Racer, spec, torque, measure, makeAI, drive, LEVELS, level };
 })(window.SR = window.SR || {});
