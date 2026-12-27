@@ -117,7 +117,7 @@
       for (let i = 0; i < 9; i++) g.rect(L + rnd() * W, 124 + rnd() * 26, 5, 1, 'black');
     },
 
-    map(g, L, W) { SR.city.paint(g, L, W); },
+    map(g, L, W) { SR.town.paint(g, L, W); },
 
     /* camadas da pista: tiles repetíveis */
     raceSky(g) { g.gradient(0, 0, 620, 60, ['black', 'navy', 'night', 'purple', 'magenta']); stars(g, 620, 34, 95); g.circle(262, 14, 7, 'cream'); g.circle(259, 12, 2, 'tan'); g.circle(264, 17, 1, 'tan'); },
